@@ -107,7 +107,7 @@ pre{white-space:pre-wrap;background:#F8FAFC;border:1px solid var(--line);border-
 </main>
 
 <script>
-const CHANNELS=['네이버 검색광고','인스타그램','이메일'];
+const CHANNELS=['쓰레드','네이버·구글 검색광고','메타(인스타·페이스북) 광고','이메일·뉴스레터','기타(유튜브·블로그·카카오)'];
 const KEY='flowboard.v1';
 const $=s=>document.querySelector(s);
 const won=n=>Math.round(n).toLocaleString('ko-KR')+'원';
@@ -117,16 +117,17 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 
 function sample(){
   const rows=[],base=new Date();base.setHours(0,0,0,0);
-  const prof={'네이버 검색광고':[90000,9000,380,14,2.6],'인스타그램':[60000,22000,330,8,1.7],'이메일':[8000,5000,260,12,5.5]};
+  const prof={'쓰레드':[0,12000,140,4,0],'네이버·구글 검색광고':[90000,9000,380,14,2.6],'메타(인스타·페이스북) 광고':[60000,22000,330,8,1.7],'이메일·뉴스레터':[8000,5000,260,12,5.5],'기타(유튜브·블로그·카카오)':[0,6000,110,3,0]};
   let s=7;const r=()=>(s=(s*9301+49297)%233280)/233280;
   for(let i=27;i>=0;i--){const d=new Date(base);d.setDate(d.getDate()-i);
     for(const c of CHANNELS){const [sp,im,cl,cv,ro]=prof[c];const k=0.8+r()*0.4,t=1+(27-i)*0.008;
       const spend=sp*k,conv=cv*k*t;rows.push({date:iso(d),channel:c,spend:Math.round(spend),impressions:Math.round(im*k),clicks:Math.round(cl*k*t),conversions:Math.round(conv),revenue:Math.round(spend*ro*(0.85+r()*0.3))});}}
   return rows;
 }
-let st=load();
+let st=load();fixDemo(st);
 function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.rows)return j}catch(e){}
   return {rows:sample(),camps:[],demo:true}}
+function fixDemo(o){if(o.demo&&!o.rows.some(r=>r.channel===CHANNELS[0]))o.rows=sample();return o}
 function save(){localStorage.setItem(KEY,JSON.stringify(st))}
 
 let days=7;
@@ -178,14 +179,14 @@ $('#campForm').onsubmit=e=>{e.preventDefault();st.camps.push({id:Date.now(),titl
 // report
 function report(){
   const cur=window_(0),prev=window_(1),t=sum(cur),p=sum(prev),d=derived(t),dp=derived(p);
-  const ch=CHANNELS.map(c=>{const x=sum(cur.filter(r=>r.channel===c));return {c,x,d:derived(x)}}).filter(b=>b.x.spend>0).sort((a,b)=>b.d.roas-a.d.roas);
+  const ch=CHANNELS.map(c=>{const x=sum(cur.filter(r=>r.channel===c));return {c,x,d:derived(x)}}).filter(b=>b.x.spend>0||b.x.clk>0).sort((a,b)=>b.d.roas-a.d.roas);
   const chg=(a,b)=>b?((a-b)/b*100>=0?'+':'')+((a-b)/b*100).toFixed(1)+'%':'-';
   const dates=[...new Set(cur.map(r=>r.date))].sort();
   let o=`[마케팅 리포트] ${dates[0]} ~ ${dates[dates.length-1]} (최근 ${days}일)\n\n■ 요약\n`;
   o+=`- 광고비 ${won(t.spend)} (${chg(t.spend,p.spend)}) / 매출 ${won(t.rev)} (${chg(t.rev,p.rev)})\n- 클릭 ${num(t.clk)} (${chg(t.clk,p.clk)}) / 전환 ${num(t.conv)} (${chg(t.conv,p.conv)})\n- ROAS ${d.roas.toFixed(2)}배 · CTR ${pct(d.ctr)} · 전환율 ${pct(d.cvr)} · 전환당 비용 ${won(d.cpa)}\n`;
-  if(ch.length){const b=ch[0],w=ch[ch.length-1];o+=`\n■ 채널\n`+ch.map(x=>`- ${x.c}: ROAS ${x.d.roas.toFixed(2)}배, 전환 ${num(x.x.conv)}건, 광고비 ${won(x.x.spend)}`).join('\n')+`\n\n■ 다음 할 일 제안\n`;
+  if(ch.length){const paid=ch.filter(x=>x.x.spend>0),b=paid[0],w=paid[paid.length-1];o+=`\n■ 채널\n`+ch.map(x=>(x.x.spend>0?`- ${x.c}: ROAS ${x.d.roas.toFixed(2)}배, 전환 ${num(x.x.conv)}건, 광고비 ${won(x.x.spend)}`:`- ${x.c}: 클릭 ${num(x.x.clk)}, 전환 ${num(x.x.conv)}건 (유료 광고 아님)`)).join('\n')+`\n\n■ 다음 할 일 제안\n`;
     const tips=[];
-    if(ch.length>1)tips.push(`${b.c}의 ROAS가 가장 높아요(${b.d.roas.toFixed(2)}배). ${w.c}(${w.d.roas.toFixed(2)}배)에서 일부 예산을 옮겨 테스트해 보세요.`);
+    if(paid.length>1)tips.push(`${b.c}의 ROAS가 가장 높아요(${b.d.roas.toFixed(2)}배). ${w.c}(${w.d.roas.toFixed(2)}배)에서 일부 예산을 옮겨 테스트해 보세요.`);
     if(p.spend&&d.roas<dp.roas)tips.push(`ROAS가 직전 기간보다 떨어졌어요(${dp.roas.toFixed(2)}→${d.roas.toFixed(2)}). 소재·타겟을 점검해 보세요.`);
     if(p.spend&&d.cpa>dp.cpa*1.1)tips.push('전환당 비용이 10% 넘게 올랐어요. 비효율 키워드·소재를 정리해 보세요.');
     if(d.ctr<0.02)tips.push('CTR이 낮아요. 광고 문구와 이미지를 바꿔 A/B 테스트해 보세요.');

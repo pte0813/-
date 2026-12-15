@@ -529,7 +529,10 @@ async function saveFile(kind,btn){
   try{
     const B=build(cur,vals);
     const blob=kind==='pdf'?await makePdf(B):await makeDocx(B);
-    const dl=window.claude&&claude.use?await claude.use('downloads'):null;
+    if(!(window.claude&&claude.use)){ /* 단독 HTML 파일로 열었을 때: 브라우저 기본 다운로드 */
+      const a=el('a',{href:URL.createObjectURL(blob),download:fname(kind==='pdf'?'pdf':'docx')});document.body.append(a);a.click();a.remove();
+      setStatus('저장했어요. 다운로드 폴더를 확인해 주세요.');return}
+    const dl=await claude.use('downloads');
     if(!dl){setStatus('이 화면에서는 파일 저장을 쓸 수 없어요. claude.ai에서 링크를 열어 주세요. 우선 \'내용 복사\'로 옮길 수 있어요.',true);return}
     await dl.save({filename:fname(kind==='pdf'?'pdf':'docx'),data:blob});
     setStatus('저장했어요.');

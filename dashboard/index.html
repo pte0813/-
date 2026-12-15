@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>플로우보드 · 마케팅 자동화 대시보드</title>
+<meta name="claude:search" content="마케팅 지표 대시보드. 채널별 광고비·클릭·전환·매출·ROAS를 카드와 추이 그래프로 보고, 캠페인 예약 목록을 관리하고, 주간 리포트 텍스트를 자동 생성해 복사한다. 밝은 배경에 파랑·주황 포인트의 한국어 화면. 마케팅 성과 대시보드, KPI 트래커, 캠페인 스케줄러라고도 부른다.">
 <style>
 :root{--blue:#2563EB;--navy:#0F172A;--orange:#F97316;--bg:#F1F5F9;--card:#fff;--line:#E2E8F0;--mute:#64748B;--ok:#16A34A;--bad:#DC2626}
 *{box-sizing:border-box}
@@ -128,7 +129,8 @@ let st=load();fixDemo(st);
 function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.rows)return j}catch(e){}
   return {rows:sample(),camps:[],demo:true}}
 function fixDemo(o){if(o.demo&&!o.rows.some(r=>r.channel===CHANNELS[0]))o.rows=sample();return o}
-function save(){localStorage.setItem(KEY,JSON.stringify(st))}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+function toast(m){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0F172A;color:#fff;padding:10px 16px;border-radius:8px;z-index:9';document.body.appendChild(t)}t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',3500)}
 
 let days=7;
 const sum=rows=>rows.reduce((a,r)=>({spend:a.spend+r.spend,imp:a.imp+r.impressions,clk:a.clk+r.clicks,conv:a.conv+r.conversions,rev:a.rev+r.revenue}),{spend:0,imp:0,clk:0,conv:0,rev:0});
@@ -197,7 +199,7 @@ function report(){
   return o;
 }
 $('#genBtn').onclick=()=>$('#report').textContent=report();
-$('#copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('#report').textContent);$('#copyBtn').textContent='복사됨';setTimeout(()=>$('#copyBtn').textContent='복사',1200)}catch(e){alert('복사 권한이 없어요. 직접 선택해서 복사해 주세요.')}};
+$('#copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('#report').textContent);$('#copyBtn').textContent='복사됨';setTimeout(()=>$('#copyBtn').textContent='복사',1200)}catch(e){toast('복사 권한이 없어요. 직접 선택해서 복사해 주세요.')}};
 
 // data input
 $('#rowForm').onsubmit=e=>{e.preventDefault();if(st.demo){st.rows=[];st.demo=false}
@@ -206,10 +208,11 @@ $('#rowForm').onsubmit=e=>{e.preventDefault();if(st.demo){st.rows=[];st.demo=fal
 $('#csvBtn').onclick=e=>{e.preventDefault();const out=[];
   for(const line of $('#csv').value.split(/\r?\n/)){const f=line.split(',').map(x=>x.trim());if(f.length<7||!/^\d{4}-\d{2}-\d{2}$/.test(f[0]))continue;const n=f.slice(2,7).map(Number);if(n.some(isNaN))continue;
     out.push({date:f[0],channel:f[1],spend:n[0],impressions:n[1],clicks:n[2],conversions:n[3],revenue:n[4]})}
-  if(!out.length){alert('읽을 수 있는 줄이 없어요. 날짜는 2025-01-31 형식이어야 해요.');return}
+  if(!out.length){toast('읽을 수 있는 줄이 없어요. 날짜는 2025-01-31 형식이어야 해요.');return}
   const names=[...new Set(out.map(r=>r.channel))];for(const n of names)if(!CHANNELS.includes(n))CHANNELS.push(n);
-  st.rows=out;st.demo=false;save();fillSelects();render();alert(out.length+'줄을 불러왔어요.')};
-$('#resetBtn').onclick=()=>{if(confirm('입력한 데이터와 캠페인이 모두 지워지고 샘플로 돌아가요. 계속할까요?')){localStorage.removeItem(KEY);location.reload()}};
+  st.rows=out;st.demo=false;save();fillSelects();render();toast(out.length+'줄을 불러왔어요.')};
+let rArm=0;$('#resetBtn').onclick=e=>{if(!rArm){rArm=1;e.target.textContent='정말 지울까요? 한 번 더 클릭';setTimeout(()=>{rArm=0;e.target.textContent='샘플로 초기화'},4000);return}
+  try{localStorage.removeItem(KEY)}catch(x){}st={rows:sample(),camps:[],demo:true};rArm=0;e.target.textContent='샘플로 초기화';render()};
 $('#range').onclick=e=>{const b=e.target.closest('button');if(!b)return;days=+b.dataset.d;[...$('#range').children].forEach(x=>x.classList.toggle('on',x===b));render()};
 
 function fillSelects(){const o=CHANNELS.map(c=>`<option>${esc(c)}</option>`).join('');$('#cCh').innerHTML=o;$('#rCh').innerHTML=o}

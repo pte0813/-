@@ -1,0 +1,12 @@
+{
+  "name": "플로우보드",
+  "name_en": "FlowBoard",
+  "slogan": "흩어진 마케팅을 한 흐름으로",
+  "colors": {
+    "primary": { "name": "플로우 블루", "hex": "#2563EB" },
+    "secondary": { "name": "딥 네이비", "hex": "#0F172A" },
+    "accent": { "name": "펄스 오렌지", "hex": "#F97316" }
+  },
+  "logo": "brand/logo.svg",
+  "note": "이름은 임시안이며 상표·도메인 중복은 확인 전"
+}

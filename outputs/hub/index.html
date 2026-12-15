@@ -7,69 +7,86 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,"Pretendard","Noto Sans KR",sans-serif;color:#fff;background:linear-gradient(160deg,#0F172A 0%,#1E3A8A 55%,#2563EB 100%) fixed}
-.page{max-width:560px;margin:0 auto;padding:48px 18px 40px;text-align:center}
-.avatar{width:92px;height:92px;border-radius:50%;margin:0 auto 14px;background:#fff;display:grid;place-items:center;font-size:42px;box-shadow:0 0 0 4px rgba(255,255,255,.25)}
+.page{max-width:600px;margin:0 auto;padding:44px 16px 40px}
+.top{text-align:center}
+.avatar{width:84px;height:84px;border-radius:50%;margin:0 auto 12px;background:#fff;display:grid;place-items:center;font-size:40px;box-shadow:0 0 0 4px rgba(255,255,255,.25)}
 h1{margin:0;font-size:22px}
-.sub{margin:6px 0 22px;font-size:14px;color:#BFDBFE}
-.tabs{display:flex;justify-content:center;gap:8px;margin-bottom:22px}
-.tab{border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;padding:8px 16px;border-radius:999px;font-size:13px;cursor:pointer}
+.sub{margin:6px 0 18px;font-size:14px;color:#BFDBFE}
+.search{width:100%;padding:12px 16px;border-radius:999px;border:0;font-size:15px;outline:none;margin-bottom:14px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:6px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;padding:8px 14px;border-radius:999px;font-size:13px;cursor:pointer}
 .tab.on{background:#fff;color:#0F172A;border-color:#fff;font-weight:700}
-.sec{margin:24px 0 10px;font-size:12px;letter-spacing:.08em;color:#93C5FD;font-weight:700}
-a.link{display:flex;align-items:center;gap:14px;background:#fff;color:#0F172A;text-decoration:none;border-radius:16px;padding:14px 16px;margin-bottom:12px;text-align:left;box-shadow:0 4px 14px rgba(0,0,0,.18);transition:transform .15s,box-shadow .15s}
-a.link:hover{transform:scale(1.025);box-shadow:0 8px 22px rgba(0,0,0,.28)}
-.ic{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:#EFF6FF}
-.ic.art{background:#FFF7ED}
+.sec{display:flex;align-items:baseline;gap:8px;margin:26px 4px 10px}
+.sec b{font-size:15px}
+.sec span{font-size:12px;color:#93C5FD}
+a.card{display:flex;align-items:center;gap:14px;background:#fff;color:#0F172A;text-decoration:none;border-radius:18px;padding:14px;margin-bottom:10px;box-shadow:0 4px 14px rgba(0,0,0,.18);transition:transform .15s,box-shadow .15s}
+a.card:hover{transform:scale(1.02);box-shadow:0 8px 22px rgba(0,0,0,.3)}
+.ic{flex:none;width:56px;height:56px;border-radius:16px;display:grid;place-items:center;font-size:28px}
 .tx{flex:1;min-width:0}
-.tx b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tx span{display:block;font-size:12px;color:#64748B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.go{flex:none;color:#94A3B8;font-size:18px}
-footer{margin-top:30px;font-size:12px;color:#93C5FD}
+.nm{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.nm b{font-size:17px}
+.chip{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#EFF6FF;color:#1D4ED8}
+.chip.art{background:#FFF7ED;color:#C2410C}
+.chip.lock{background:#F1F5F9;color:#475569}
+.ds{margin-top:3px;font-size:13px;line-height:1.45;color:#475569}
+.go{flex:none;color:#CBD5E1;font-size:22px}
+.empty{text-align:center;color:#BFDBFE;padding:40px 0}
+footer{margin-top:28px;text-align:center;font-size:12px;color:#93C5FD;line-height:1.6}
 </style>
 </head>
 <body>
 <div class="page">
+<div class="top">
 <div class="avatar">🚀</div>
 <h1>내 프로그램 허브</h1>
 <p class="sub">Claude Code로 만든 서비스·대시보드 모음</p>
+</div>
+<input class="search" id="q" placeholder="이름·기능으로 찾기 (예: 메일, 문서, 법률)" autocomplete="off">
 <div class="tabs" id="tabs"></div>
 <div id="out"></div>
-<footer>맨 위 ITEMS 목록에 한 줄 추가하면 새 링크가 생겨요</footer>
+<footer>🌐 웹사이트는 누구나 열려요 · ✨ 아티팩트는 내 Claude 로그인 필요<br>새 프로그램은 맨 위 ITEMS 목록에 한 줄만 추가하면 돼요</footer>
 </div>
 <script>
-// t: site = Vercel 배포, art = Claude 아티팩트(본인 로그인 필요)
+// cat: work 업무·문서 / mkt 마케팅 / svc 서비스·앱 / plan 기획·브랜딩
+// t: site=웹사이트(Vercel) / art=Claude 아티팩트(본인 로그인 필요), lock=비밀번호 필요
+const CATS={work:["💼","업무·문서"],mkt:["📣","마케팅"],svc:["🧩","서비스·앱"],plan:["🧭","기획·브랜딩"]};
 const ITEMS=[
-{n:"플로우보드 · 마케팅 자동화 대시보드",d:"마케팅 지표 통합·캠페인 예약·리포트",t:"art",u:"https://claude.ai/artifact/3p44Ex8KicKF2D5sReLSGi"},
-{n:"플로우보드 스튜디오",d:"flowboard-studio",t:"site",u:"https://flowboard-studio-six.vercel.app"},
-{n:"플로우보드 메일러",d:"flowboard-mailer",t:"site",u:"https://flowboard-mailer.vercel.app"},
-{n:"닥봇 (DocBot)",d:"docbot",t:"site",u:"https://docbot-silk.vercel.app"},
-{n:"문서 자동 작성기 (DocForge)",d:"문서를 자동으로 작성해 주는 도구",t:"site",u:"https://docforge-bay.vercel.app"},
-{n:"문서 자동 작성기 (아티팩트)",d:"DocForge 아티팩트 버전",t:"art",u:"https://claude.ai/artifact/8Wcyd8A8mdUbsT5gGoMKEV"},
-{n:"포스티디 라이트",d:"posteady-lite",t:"site",u:"https://posteady-lite.vercel.app"},
-{n:"함께닷 홈페이지",d:"hamkkedat-homepage",t:"site",u:"https://hamkkedat-homepage.vercel.app"},
-{n:"함께닷 랜딩",d:"hamkkedat-landing",t:"site",u:"https://hamkkedat-landing.vercel.app"},
-{n:"뉴스스탠드 AI",d:"news-stand-ai",t:"site",u:"https://news-stand-ai-eight.vercel.app"},
-{n:"한눈에 법률 KR",d:"law-at-a-glance-kr",t:"site",u:"https://law-at-a-glance-kr.vercel.app"},
-{n:"X 사전신청",d:"사전신청 페이지",t:"art",u:"https://claude.ai/artifact/7FHYhUqeqPiyhaUF7PWjY8"},
-{n:"X 브랜드 키트",d:"브랜드 키트",t:"art",u:"https://claude.ai/artifact/7ajawx6DJa5ZtWJCQNp9u1"},
-{n:"린캔버스",d:"린캔버스 작성",t:"art",u:"https://claude.ai/artifact/U11AjdohUhNa8vqVcvsrmW"},
-{n:"몽몽",d:"몽몽",t:"art",u:"https://claude.ai/artifact/DZZsNCfcLupobv3hJUUCAs"},
-{n:"경쟁 서비스 비교",d:"경쟁 서비스 비교표",t:"art",u:"https://claude.ai/artifact/YM6yi5yxwkENmkeDUjnNx5"},
-{n:"박태은 소개",d:"자기소개 페이지",t:"art",u:"https://claude.ai/artifact/Bk8U7UYnJqSBoYeUr3wHEt"}
+{n:"문서봇",d:"이력서·사업계획서를 자동으로 써 주고 발표용 PPT까지 만들어요",i:"📝",c:"#E0E7FF",cat:"work",t:"site",lock:1,u:"https://docbot-silk.vercel.app"},
+{n:"문서 작성기",d:"양식에 입력하면 A4 미리보기로 보고 Word·PDF로 저장해요",i:"📄",c:"#CCFBF1",cat:"work",t:"site",u:"https://docforge-bay.vercel.app"},
+{n:"작성기 시안",d:"문서 작성기의 아티팩트(시안) 버전이에요",i:"🗒️",c:"#E2E8F0",cat:"work",t:"art",u:"https://claude.ai/artifact/8Wcyd8A8mdUbsT5gGoMKEV"},
+{n:"메일 자동화",d:"업체에 보낼 비즈니스 이메일을 AI가 초안 쓰고 검토 후 발송해요",i:"✉️",c:"#DBEAFE",cat:"work",t:"site",lock:1,u:"https://flowboard-mailer.vercel.app"},
+{n:"플로우보드",d:"흩어진 마케팅 지표를 한 화면에 모으고 캠페인 예약·리포트를 관리해요",i:"📊",c:"#DBEAFE",cat:"mkt",t:"art",u:"https://claude.ai/artifact/3p44Ex8KicKF2D5sReLSGi"},
+{n:"홍보물 제작",d:"키워드만 넣으면 상세페이지·카드뉴스·블로그 글·광고 카피를 만들어요",i:"🎨",c:"#FFEDD5",cat:"mkt",t:"site",lock:1,u:"https://flowboard-studio-six.vercel.app"},
+{n:"SNS 자동화",d:"개인용 SNS 게시물을 만들고 예약 발행하는 마케팅 자동화 도구예요",i:"📱",c:"#FCE7F3",cat:"mkt",t:"site",u:"https://posteady-lite.vercel.app"},
+{n:"함께닿",d:"혼자 떠나도 성향 맞는 사람과 가는 2030 소셜링 여행 서비스 홈페이지예요",i:"🧳",c:"#FEF3C7",cat:"svc",t:"site",u:"https://hamkkedat-homepage.vercel.app"},
+{n:"함께닿 랜딩",d:"함께닿 출시 소식과 사전신청(첫 여행 쿠폰)을 받는 소개 페이지예요",i:"🎟️",c:"#FDE68A",cat:"svc",t:"site",u:"https://hamkkedat-landing.vercel.app"},
+{n:"시니어 케어",d:"어르신의 생활건강 기록·루틴 점수·포인트를 보는 체크인 앱 데모예요",i:"💚",c:"#DCFCE7",cat:"svc",t:"site",u:"https://news-stand-ai-eight.vercel.app"},
+{n:"법률한눈",d:"겪은 일을 적으면 관련 법령과 확인할 사실을 쉽게 정리해 줘요",i:"⚖️",c:"#E0F2FE",cat:"svc",t:"site",u:"https://law-at-a-glance-kr.vercel.app"},
+{n:"가게 탐색",d:"가게 검색·지도·리스트·별점을 모아 보는 앱(몽몽)이에요",i:"📍",c:"#FEE2E2",cat:"svc",t:"art",u:"https://claude.ai/artifact/DZZsNCfcLupobv3hJUUCAs"},
+{n:"사전신청",d:"서비스 출시 전에 이름·이메일로 사전신청을 받는 페이지 샘플이에요",i:"🙋",c:"#E0F2FE",cat:"plan",t:"art",u:"https://claude.ai/artifact/7FHYhUqeqPiyhaUF7PWjY8"},
+{n:"브랜드 키트",d:"로고·색상·글꼴·사용 규칙을 한 장에 정리한 브랜드 가이드예요",i:"🎯",c:"#EDE9FE",cat:"plan",t:"art",u:"https://claude.ai/artifact/7ajawx6DJa5ZtWJCQNp9u1"},
+{n:"린캔버스",d:"사업 아이디어를 문제·해결책·고객 등 9칸 한 장으로 정리해요",i:"🧱",c:"#FEF9C3",cat:"plan",t:"art",u:"https://claude.ai/artifact/U11AjdohUhNa8vqVcvsrmW"},
+{n:"경쟁 비교",d:"경쟁 서비스를 항목별 비교표로 한눈에 견주어 봐요",i:"🔍",c:"#FFEDD5",cat:"plan",t:"art",u:"https://claude.ai/artifact/YM6yi5yxwkENmkeDUjnNx5"},
+{n:"자기소개",d:"나를 한 줄로 소개하고 항목별로 보여 주는 소개 페이지예요",i:"🙂",c:"#F1F5F9",cat:"plan",t:"art",u:"https://claude.ai/artifact/Bk8U7UYnJqSBoYeUr3wHEt"}
 ];
-const TABS={all:"전체",site:"웹사이트",art:"아티팩트"};
-let f="all";
+let f="all",q="";
 const $=s=>document.querySelector(s);
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function card(i){
+ return `<a class="card" href="${i.u}" target="_blank" rel="noopener"><div class="ic" style="background:${i.c}">${i.i}</div><div class="tx"><div class="nm"><b>${esc(i.n)}</b><span class="chip ${i.t}">${i.t==="site"?"🌐 웹사이트":"✨ 아티팩트"}</span>${i.lock?'<span class="chip lock">🔒 비밀번호</span>':""}</div><div class="ds">${esc(i.d)}</div></div><div class="go">›</div></a>`;
+}
 function render(){
- $("#tabs").innerHTML=Object.entries(TABS).map(([k,v])=>`<button class="tab${k===f?" on":""}" data-k="${k}">${v}</button>`).join("");
- const groups=[["site","🌐 웹사이트 (Vercel)"],["art","✨ Claude 아티팩트"]];
- $("#out").innerHTML=groups.map(([k,l])=>{
-  if(f!=="all"&&f!==k)return"";
-  const g=ITEMS.filter(i=>i.t===k);
-  return (f==="all"?`<div class="sec">${l}</div>`:"")+g.map(i=>`<a class="link" href="${i.u}" target="_blank" rel="noopener"><div class="ic ${k}">${k==="site"?"🌐":"✨"}</div><div class="tx"><b>${esc(i.n)}</b><span>${esc(i.d)}</span></div><div class="go">›</div></a>`).join("");
+ $("#tabs").innerHTML=[["all","전체"],...Object.entries(CATS).map(([k,v])=>[k,v[0]+" "+v[1]])].map(([k,v])=>`<button class="tab${k===f?" on":""}" data-k="${k}">${v}</button>`).join("");
+ const list=ITEMS.filter(i=>(f==="all"||i.cat===f)&&(i.n+i.d).toLowerCase().includes(q));
+ if(!list.length){$("#out").innerHTML='<div class="empty">찾는 프로그램이 없어요</div>';return}
+ $("#out").innerHTML=Object.entries(CATS).map(([k,v])=>{
+  const g=list.filter(i=>i.cat===k);if(!g.length)return"";
+  return `<div class="sec"><b>${v[0]} ${v[1]}</b><span>${g.length}개</span></div>`+g.map(card).join("");
  }).join("");
 }
 $("#tabs").onclick=e=>{if(e.target.dataset.k){f=e.target.dataset.k;render()}};
+$("#q").oninput=e=>{q=e.target.value.trim().toLowerCase();render()};
 render();
 </script>
 </body>

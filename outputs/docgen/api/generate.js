@@ -1,5 +1,7 @@
 // Vercel Serverless Function: 섹션별 AI 작성 (ANTHROPIC_API_KEY 필요)
+const A = require('./_auth');
 module.exports = async (req, res) => {
+  if (!A.check(req)) return res.status(401).json({ error: '로그인이 필요해요.', login: true });
   if (req.method === 'GET') return res.status(200).json({ ai: !!process.env.ANTHROPIC_API_KEY });
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
   const key = process.env.ANTHROPIC_API_KEY;
@@ -18,6 +20,26 @@ module.exports = async (req, res) => {
     if (!r.ok) throw new Error((j.error && j.error.message) || 'AI 호출 실패');
     return (j.content || []).map(c => c.text || '').join('').trim();
   };
+  if (mode === 'brief') {
+    const { idea, name } = b;
+    if (!idea || String(idea).trim().length < 5) return res.status(400).json({ error: '아이디어를 조금 더 적어 주세요.' });
+    try {
+      const out = await call('당신은 초기 창업 컨설턴트입니다. 사용자의 아이디어에서 도출 가능한 내용만 구조화하고, 아이디어에 없는 사실(수치·고객사·팀 이력·특허·매출)은 절대 지어내지 마세요. 추론한 부분은 [가정], 시장 규모 등 숫자는 [추정: 출처 확인 필요], 모르는 것은 [확인 필요: 무엇]으로 표시하세요.',
+        `서비스/회사명: ${name || '(미정)'}\n\n[아이디어]\n${String(idea).slice(0, 3000)}\n\n아래 항목으로 "사업 브리프"를 한국어로 작성하세요(각 항목 2~5줄, 마크다운 제목 없이 "항목명:" 형식):\n한 줄 소개:\n타깃 고객:\n해결하는 문제:\n솔루션과 핵심 기능:\n차별점:\n시장(규모 가정과 성장 요인):\n경쟁 환경:\n수익 모델 가설:\n초기 고객 확보 전략:\n필요한 팀 역량:\n6~12개월 로드맵 가설:\n기대 효과:\n확인이 필요한 사항:`, 2500);
+      return res.status(200).json({ brief: out });
+    } catch (e) { return res.status(502).json({ error: String(e.message || e) }); }
+  }
+  if (mode === 'draft') {
+    if (!title || !Array.isArray(fields) || !b.brief) return res.status(400).json({ error: '잘못된 요청이에요.' });
+    try {
+      const out = await call('사업 브리프를 근거로 문서 항목을 작성합니다. 브리프에 없는 사실(수치·고객사·팀 경력·특허·매출·수상)은 지어내지 말고 [확인 필요: 무엇]으로 표시하세요. 시장 규모 등 추정 숫자는 [추정: 출처 확인 필요]를 붙이세요. 평가자가 읽기 쉬운 합니다체 개조식(항목당 2~6줄)으로 쓰고, 표 형식(예: 이름 | 역할 | 경력)이 요구되면 그 형식을 지키되 근거 없는 칸은 [확인 필요]로 채우세요. 반드시 JSON 객체 하나만 출력하세요.',
+        `문서 양식: ${docLabel}\n섹션: ${title}\n가이드: ${guide || '-'}\n\n[작성할 항목 key: 설명]\n${fields.map(f => f.key + ': ' + f.label).join('\n')}\n\n[사업 브리프]\n${String(b.brief).slice(0, 6000)}\n\n[참고자료 발췌]\n${refText || '(없음)'}\n\n출력 형식: {"key":"작성 내용"}`, 2500);
+      const m = out.match(/\{[\s\S]*\}/);
+      let values = {}; try { values = m ? JSON.parse(m[0]) : {}; } catch { values = {}; }
+      Object.keys(values).forEach(k => { if (typeof values[k] !== 'string') values[k] = Array.isArray(values[k]) ? values[k].join('\n') : String(values[k] ?? ''); });
+      return res.status(200).json({ values });
+    } catch (e) { return res.status(502).json({ error: String(e.message || e) }); }
+  }
   if (mode === 'slide') {
     if (!title) return res.status(400).json({ error: '잘못된 요청이에요.' });
     try {

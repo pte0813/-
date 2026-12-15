@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>플로우보드 콘텐츠 스튜디오</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<style>
+:root{--p:#2563EB;--s:#0F172A;--a:#F97316;--bg:#F4F6FB;--line:#E2E8F0;--mut:#64748B}
+*{box-sizing:border-box}
+body{margin:0;font-family:Pretendard,'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:var(--bg);color:var(--s);line-height:1.55}
+button,input,textarea,select{font:inherit}
+.hide{display:none!important}
+header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+.bar{max-width:1100px;margin:auto;padding:10px 20px;display:flex;align-items:center;gap:16px}
+.bar img{height:34px}
+.bar b{font-size:15px}
+.tabs{display:flex;gap:4px;margin-left:auto}
+.tab{border:0;background:none;padding:8px 14px;border-radius:8px;cursor:pointer;color:var(--mut);font-weight:600}
+.tab.on{background:#E8EEFD;color:var(--p)}
+main{max-width:1100px;margin:auto;padding:24px 20px 80px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px}
+h2{margin:0 0 4px;font-size:18px}
+.sub{color:var(--mut);font-size:13px;margin:0 0 14px}
+label.f{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
+input[type=text],input[type=password],textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+textarea{min-height:84px;resize:vertical}
+input:focus,textarea:focus{outline:2px solid #BFD1FB;border-color:var(--p)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:720px){.grid{grid-template-columns:1fr}}
+.grp{font-size:12px;font-weight:700;color:var(--mut);margin:14px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;gap:6px;align-items:center;padding:7px 12px;border:1px solid var(--line);border-radius:999px;cursor:pointer;font-size:13px;background:#fff;user-select:none}
+.chip input{accent-color:var(--p)}
+.chip.on{border-color:var(--p);background:#EEF3FF}
+.btn{border:0;border-radius:10px;padding:11px 18px;font-weight:700;cursor:pointer;background:var(--p);color:#fff}
+.btn.sec{background:#fff;color:var(--s);border:1px solid var(--line)}
+.btn.sm{padding:6px 11px;font-size:12px;border-radius:8px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.note{font-size:12px;color:var(--mut)}
+.err{color:#B91C1C;font-size:13px;margin-top:8px}
+.warn{background:#FFF7ED;border:1px solid #FED7AA;color:#9A3412;padding:10px 12px;border-radius:10px;font-size:13px;margin-bottom:14px}
+.res-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.res-head h3{margin:0;font-size:16px}
+.st{font-size:12px;padding:2px 8px;border-radius:999px;background:#F1F5F9;color:var(--mut)}
+.st.ok{background:#DCFCE7;color:#166534}.st.bad{background:#FEE2E2;color:#991B1B}.st.run{background:#E0ECFF;color:var(--p)}
+.item{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;background:#FBFCFE}
+.item .t{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-weight:700;font-size:13px}
+.item pre{margin:0;white-space:pre-wrap;word-break:break-word;font:inherit;font-size:14px}
+iframe.pv{width:100%;height:640px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.cv{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.cv figure{margin:0}
+.cv canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:8px;display:block}
+.cv figcaption{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:12px}
+.files{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.file{display:flex;justify-content:space-between;align-items:center;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#FBFCFE}
+.colors{display:flex;gap:14px;flex-wrap:wrap}
+.colors label{font-size:13px;font-weight:600;display:flex;flex-direction:column;gap:4px}
+.colors input{width:70px;height:36px;border:1px solid var(--line);border-radius:8px;padding:2px;background:#fff}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--s);color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:50}
+#toast.show{opacity:1}
+#login{max-width:380px;margin:12vh auto;padding:0 20px}
+#login .card{text-align:center}
+#login img{height:44px;margin-bottom:10px}
+</style>
+</head>
+<body>
+
+<section id="login" class="hide">
+  <div class="card">
+    <img src="/logo.svg" alt="플로우보드">
+    <h2>콘텐츠 스튜디오</h2>
+    <p class="sub">팀 공용 비밀번호를 입력해 주세요.</p>
+    <form id="loginForm">
+      <input type="password" id="pw" placeholder="비밀번호" autocomplete="current-password" required>
+      <div class="err" id="loginErr"></div>
+      <div style="margin-top:12px"><button class="btn" style="width:100%" type="submit">들어가기</button></div>
+    </form>
+  </div>
+</section>
+
+<div id="app" class="hide">
+<header><div class="bar">
+  <img src="/logo.svg" alt="플로우보드"><b>콘텐츠 스튜디오</b>
+  <div class="tabs">
+    <button class="tab on" data-tab="make">만들기</button>
+    <button class="tab" data-tab="brand">브랜드 가이드</button>
+    <button class="tab" id="logout">로그아웃</button>
+  </div>
+</div></header>
+
+<main>
+<section id="tab-make">
+  <div class="warn hide" id="aiWarn">서버에 AI 키(ANTHROPIC_API_KEY)가 아직 설정되지 않아서 생성이 되지 않아요.</div>
+  <div class="card">
+    <h2>무엇을 홍보할까요?</h2>
+    <p class="sub">키워드와 아이디어만 넣으면 브랜드 가이드에 맞춰 자동으로 만들어요.</p>
+    <div class="grid">
+      <div><label class="f" for="kw">키워드 *</label><input type="text" id="kw" placeholder="예) 겨울 신메뉴, 무료 체험"></div>
+      <div><label class="f" for="aud">대상 고객 (선택)</label><input type="text" id="aud" placeholder="예) 30대 직장인"></div>
+    </div>
+    <label class="f" for="idea">아이디어 / 요청사항 (선택)</label>
+    <textarea id="idea" placeholder="예) 12월 한 달간 첫 구매 20% 할인, 따뜻하고 친근한 느낌으로"></textarea>
+    <div class="grp">만들 매체 <button class="btn sec sm" id="selAll" type="button">전체 선택</button> <button class="btn sec sm" id="selNone" type="button">전체 해제</button></div>
+    <div id="media"></div>
+    <div class="row" style="margin-top:18px">
+      <button class="btn" id="go">자동 생성하기</button>
+      <span class="note" id="goNote"></span>
+    </div>
+    <div class="err" id="goErr"></div>
+  </div>
+  <div id="results"></div>
+</section>
+
+<section id="tab-brand" class="hide">
+  <div class="card">
+    <h2>브랜드 가이드</h2>
+    <p class="sub">여기서 설정한 내용이 모든 결과물의 문구와 디자인에 반영돼요. 이 브라우저에 저장돼요. (처음엔 플로우보드 기본값이에요)</p>
+    <div class="grid">
+      <div><label class="f" for="b_name">회사/브랜드명</label><input type="text" id="b_name"></div>
+      <div><label class="f" for="b_slogan">슬로건</label><input type="text" id="b_slogan"></div>
+    </div>
+    <label class="f">브랜드 색상</label>
+    <div class="colors">
+      <label>메인<input type="color" id="b_p"></label>
+      <label>서브(어두운 색)<input type="color" id="b_s"></label>
+      <label>포인트<input type="color" id="b_a"></label>
+    </div>
+    <label class="f" for="b_tone">말투·톤앤매너</label>
+    <input type="text" id="b_tone" placeholder="예) 친근한 해요체, 전문적이지만 딱딱하지 않게">
+    <label class="f" for="b_forbidden">금지어 / 피할 표현</label>
+    <input type="text" id="b_forbidden" placeholder="예) 최저가, 무조건, 100% 보장">
+    <label class="f" for="b_notes">추가 가이드</label>
+    <textarea id="b_notes" placeholder="예) 문장은 짧게, 이모지는 1개까지, 영어 혼용 금지"></textarea>
+    <label class="f" for="b_ref">레퍼런스 텍스트 붙여넣기</label>
+    <textarea id="b_ref" placeholder="기존 홍보글, 회사 소개, 참고하고 싶은 문장을 붙여 넣어요."></textarea>
+  </div>
+  <div class="card">
+    <h2>파일 첨부</h2>
+    <p class="sub">텍스트(.txt .md .csv .json), 이미지(PNG·JPG·WebP), PDF(2MB 이하 1개)를 레퍼런스로 쓸 수 있어요. 이미지는 최대 3장이에요.</p>
+    <input type="file" id="refFiles" multiple accept=".txt,.md,.csv,.json,image/png,image/jpeg,image/webp,application/pdf">
+    <div class="files" id="fileList"></div>
+    <label class="f" style="margin-top:16px">로고 (결과물에 들어가요)</label>
+    <div class="row"><input type="file" id="logoFile" accept="image/png,image/jpeg,image/svg+xml,image/webp"><button class="btn sec sm" id="logoReset" type="button">기본 로고로</button></div>
+  </div>
+  <div class="row"><button class="btn" id="saveBrand">저장하기</button><button class="btn sec" id="resetBrand">기본값으로 되돌리기</button></div>
+</section>
+</main>
+</div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const FONT = "Pretendard,'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif";
+
+const MEDIA = [
+  ['디자인 결과물', [['detail', '상세페이지'], ['landing', '랜딩페이지'], ['cardnews', 'SNS 카드뉴스'], ['banner', '웹 배너'], ['poster', '이벤트 포스터·팝업']]],
+  ['글 · 홍보문', [['blog', '블로그 글 (네이버 SEO)'], ['sns', '인스타·페이스북 홍보글'], ['social_pro', '링크드인·스레드·X'], ['newsletter', '이메일 뉴스레터'], ['press', '보도자료']]],
+  ['영상 · 광고 · 기타', [['shorts', '릴스·쇼츠·틱톡 대본'], ['youtube', '유튜브 제목·설명'], ['adcopy', '광고 카피 (구글·네이버·메타)'], ['kakao', '카카오톡 채널 메시지'], ['intro', '사업·서비스 소개 요약']]],
+];
+const LABEL = {}; MEDIA.forEach(([, l]) => l.forEach(([k, v]) => (LABEL[k] = v)));
+
+const DEFAULT_BRAND = { name: '플로우보드', slogan: '흩어진 마케팅을 한 흐름으로', p: '#2563EB', s: '#0F172A', a: '#F97316', tone: '', forbidden: '', notes: '', refText: '', logo: '' };
+let brand = Object.assign({}, DEFAULT_BRAND);
+let refFiles = []; // {name, kind:'text'|'image'|'pdf', text?, media_type?, data?}
+let lastInput = null;
+
+/* ---------- storage (safe) ---------- */
+function loadBrand() {
+  try { const j = JSON.parse(localStorage.getItem('fb_brand') || 'null'); if (j) brand = Object.assign({}, DEFAULT_BRAND, j); } catch (e) {}
+  try { refFiles = JSON.parse(localStorage.getItem('fb_refs') || '[]'); } catch (e) { refFiles = []; }
+}
+function persist() {
+  try { localStorage.setItem('fb_brand', JSON.stringify(brand)); } catch (e) { toast('브랜드 설정을 저장하지 못했어요(용량 초과).'); }
+  try { localStorage.setItem('fb_refs', JSON.stringify(refFiles)); } catch (e) { toast('첨부 파일이 커서 이 브라우저에는 저장되지 않아요. 이번 접속 동안만 쓰여요.'); }
+}
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2400); }
+
+/* ---------- auth ---------- */
+async function boot() {
+  let st = { authed: false, aiReady: false };
+  try { st = await (await fetch('/api/login')).json(); } catch (e) {}
+  if (!st.authed) { $('#login').classList.remove('hide'); return; }
+  $('#login').classList.add('hide'); $('#app').classList.remove('hide');
+  $('#aiWarn').classList.toggle('hide', !!st.aiReady);
+  initApp();
+}
+$('#loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault(); $('#loginErr').textContent = '';
+  const r = await fetch('/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: $('#pw').value }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { $('#loginErr').textContent = j.error || '로그인에 실패했어요.'; return; }
+  location.reload();
+});
+$('#logout').addEventListener('click', async () => { await fetch('/api/login', { method: 'DELETE' }); location.reload(); });
+
+/* ---------- app init ---------- */
+let inited = false;
+function initApp() {
+  if (inited) return; inited = true;
+  loadBrand();
+  const box = $('#media');
+  MEDIA.forEach(([g, list]) => {
+    box.insertAdjacentHTML('beforeend', `<div class="grp">${esc(g)}</div><div class="chips">${list.map(([k, v]) => `<label class="chip on"><input type="checkbox" value="${k}" checked>${esc(v)}</label>`).join('')}</div>`);
+  });
+  box.addEventListener('change', (e) => { if (e.target.matches('input')) e.target.parentElement.classList.toggle('on', e.target.checked); updNote(); });
+  $('#selAll').onclick = () => setAll(true); $('#selNone').onclick = () => setAll(false);
+  document.querySelectorAll('.tab[data-tab]').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('.tab[data-tab]').forEach((x) => x.classList.toggle('on', x === b));
+    $('#tab-make').classList.toggle('hide', b.dataset.tab !== 'make'); $('#tab-brand').classList.toggle('hide', b.dataset.tab !== 'brand');
+  }));
+  fillBrandForm(); renderFiles(); updNote();
+  $('#go').onclick = generate;
+  $('#saveBrand').onclick = () => { readBrandForm(); persist(); toast('브랜드 가이드를 저장했어요.'); };
+  $('#resetBrand').onclick = () => { if (!confirm('브랜드 가이드와 첨부 파일을 기본값으로 되돌릴까요?')) return; brand = Object.assign({}, DEFAULT_BRAND); refFiles = []; persist(); fillBrandForm(); renderFiles(); toast('기본값으로 되돌렸어요.'); };
+  $('#refFiles').addEventListener('change', onRefFiles);
+  $('#logoFile').addEventListener('change', onLogo);
+  $('#logoReset').onclick = () => { brand.logo = ''; persist(); toast('기본 로고로 돌아갔어요.'); };
+}
+function setAll(v) { document.querySelectorAll('#media input').forEach((i) => { i.checked = v; i.parentElement.classList.toggle('on', v); }); updNote(); }
+function selected() { return [...document.querySelectorAll('#media input:checked')].map((i) => i.value); }
+function updNote() { $('#goNote').textContent = `${selected().length}종 선택됨`; }
+function fillBrandForm() { ['name', 'slogan', 'p', 's', 'a', 'tone', 'forbidden', 'notes'].forEach((k) => ($('#b_' + k).value = brand[k] || '')); $('#b_ref').value = brand.refText || ''; }
+function readBrandForm() { ['name', 'slogan', 'p', 's', 'a', 'tone', 'forbidden', 'notes'].forEach((k) => (brand[k] = $('#b_' + k).value.trim())); brand.refText = $('#b_ref').value.trim(); }
+
+/* ---------- attachments ---------- */
+function readFile(f, mode) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; mode === 'text' ? r.readAsText(f) : r.readAsDataURL(f); }); }
+function shrink(dataUrl, max = 1024) {
+  return new Promise((res) => { const im = new Image(); im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.82)); }; im.onerror = () => res(null); im.src = dataUrl; });
+}
+async function onRefFiles(e) {
+  for (const f of e.target.files) {
+    try {
+      if (/\.(txt|md|csv|json)$/i.test(f.name)) { const t = (await readFile(f, 'text')).slice(0, 12000); refFiles.push({ name: f.name, kind: 'text', text: t }); }
+      else if (f.type.startsWith('image/')) {
+        if (refFiles.filter((x) => x.kind === 'image').length >= 3) { toast('이미지는 최대 3장이에요.'); continue; }
+        const d = await shrink(await readFile(f)); if (!d) { toast(f.name + ' 이미지를 읽지 못했어요.'); continue; }
+        refFiles.push({ name: f.name, kind: 'image', media_type: 'image/jpeg', data: d.split(',')[1] });
+      } else if (f.type === 'application/pdf') {
+        if (f.size > 2 * 1024 * 1024) { toast('PDF는 2MB 이하만 가능해요.'); continue; }
+        refFiles = refFiles.filter((x) => x.kind !== 'pdf');
+        refFiles.push({ name: f.name, kind: 'pdf', data: (await readFile(f)).split(',')[1] });
+      } else toast(f.name + ' 형식은 지원하지 않아요.');
+    } catch (err) { toast(f.name + ' 파일을 읽지 못했어요.'); }
+  }
+  e.target.value = ''; persist(); renderFiles();
+}
+function renderFiles() {
+  $('#fileList').innerHTML = refFiles.length ? refFiles.map((f, i) => `<div class="file"><span>${esc(f.name)} <span class="note">(${f.kind === 'text' ? '텍스트' : f.kind === 'image' ? '이미지' : 'PDF'})</span></span><button class="btn sec sm" data-rm="${i}">삭제</button></div>`).join('') : '<div class="note">첨부된 파일이 없어요.</div>';
+  document.querySelectorAll('[data-rm]').forEach((b) => (b.onclick = () => { refFiles.splice(+b.dataset.rm, 1); persist(); renderFiles(); }));
+}
+async function onLogo(e) {
+  const f = e.target.files[0]; if (!f) return;
+  let d = await readFile(f);
+  if (f.type !== 'image/svg+xml') d = (await shrink(d, 400)) || d;
+  brand.logo = d; persist(); toast('로고를 적용했어요.'); e.target.value = '';
+}
+
+/* ---------- generate ---------- */
+async function generate() {
+  $('#goErr').textContent = '';
+  const kw = $('#kw').value.trim(); const types = selected();
+  if (!kw) { $('#goErr').textContent = '키워드를 입력해 주세요.'; return; }
+  if (!types.length) { $('#goErr').textContent = '만들 매체를 하나 이상 선택해 주세요.'; return; }
+  readBrandForm();
+  lastInput = { keyword: kw, idea: $('#idea').value.trim(), audience: $('#aud').value.trim() };
+  const refText = [brand.refText, ...refFiles.filter((f) => f.kind === 'text').map((f) => `# ${f.name}\n${f.text}`)].filter(Boolean).join('\n\n');
+  const base = Object.assign({}, lastInput, {
+    brand: { name: brand.name, slogan: brand.slogan, tone: brand.tone, forbidden: brand.forbidden, notes: brand.notes, refText },
+    images: refFiles.filter((f) => f.kind === 'image').map((f) => ({ media_type: f.media_type, data: f.data })),
+    pdfs: refFiles.filter((f) => f.kind === 'pdf').map((f) => ({ data: f.data })),
+  });
+  const res = $('#results'); res.innerHTML = '';
+  types.forEach((t) => res.insertAdjacentHTML('beforeend', `<div class="card" id="r-${t}"><div class="res-head"><h3>${esc(LABEL[t])}</h3><span class="st run">생성 중…</span></div><div class="body"></div></div>`));
+  $('#go').disabled = true;
+  const queue = types.slice();
+  const worker = async () => { while (queue.length) { const t = queue.shift(); await runOne(t, base); } };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  $('#go').disabled = false;
+  const bad = document.querySelectorAll('#results .st.bad').length;
+  toast(bad ? `완료 (${bad}종 실패 — 다시 시도해 주세요)` : '모두 완료됐어요!');
+}
+async function runOne(t, base) {
+  const card = $('#r-' + t), st = $('.st', card), body = $('.body', card);
+  try {
+    const r = await fetch('/api/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ type: t }, base)) });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401) { location.reload(); return; }
+    if (!r.ok) throw new Error(j.error || '생성 실패');
+    await renderResult(t, j.data, body);
+    st.className = 'st ok'; st.textContent = '완료';
+  } catch (e) {
+    st.className = 'st bad'; st.textContent = '실패';
+    body.innerHTML = `<div class="err">${esc(e.message)}</div><div style="margin-top:8px"><button class="btn sec sm" data-retry>다시 시도</button></div>`;
+    $('[data-retry]', body).onclick = async () => { st.className = 'st run'; st.textContent = '생성 중…'; body.innerHTML = ''; await runOne(t, base); };
+  }
+}
+
+/* ---------- copy / download ---------- */
+async function copyText(s) { try { await navigator.clipboard.writeText(s); toast('복사했어요.'); } catch (e) { const ta = document.createElement('textarea'); ta.value = s; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast('복사했어요.'); } catch (_) { toast('복사하지 못했어요.'); } ta.remove(); } }
+function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); }
+const fname = (t, ext) => `${(brand.name || 'brand')}_${LABEL[t].replace(/[^\w가-힣]+/g, '')}_${lastInput.keyword.replace(/[^\w가-힣]+/g, '-').slice(0, 20)}.${ext}`;
+
+/* ---------- render dispatcher ---------- */
+async function renderResult(t, d, body) {
+  if (t === 'detail' || t === 'landing') {
+    const html = t === 'detail' ? detailHTML(d) : landingHTML(d);
+    body.innerHTML = `<div class="row" style="margin-bottom:10px"><button class="btn sm" data-dl>HTML 다운로드</button><button class="btn sec sm" data-cp>HTML 복사</button></div><iframe class="pv" sandbox title="${esc(LABEL[t])}"></iframe>`;
+    $('iframe', body).srcdoc = html;
+    $('[data-dl]', body).onclick = () => download(new Blob([html], { type: 'text/html' }), fname(t, 'html'));
+    $('[data-cp]', body).onclick = () => copyText(html);
+  } else if (t === 'cardnews') {
+    const slides = (d.slides || []).slice(0, 10);
+    body.innerHTML = `<div class="cv"></div>${d.caption ? `<div class="item" style="margin-top:12px"><div class="t">게시글 캡션 <button class="btn sec sm" data-cap>복사</button></div><pre>${esc(d.caption)}</pre></div>` : ''}`;
+    const cv = $('.cv', body);
+    for (let i = 0; i < slides.length; i++) { const c = await drawCard(slides[i], i, slides.length); cv.insertAdjacentHTML('beforeend', `<figure></figure>`); const fg = cv.lastElementChild; fg.appendChild(c); fg.insertAdjacentHTML('beforeend', `<figcaption>${i + 1} / ${slides.length}<button class="btn sec sm">PNG</button></figcaption>`); $('button', fg).onclick = () => c.toBlob((b) => download(b, fname(t, 'png').replace('.png', `_${i + 1}.png`))); }
+    if (d.caption) $('[data-cap]', body).onclick = () => copyText(d.caption);
+  } else if (t === 'banner') {
+    const vs = (d.variants || []).slice(0, 3);
+    body.innerHTML = `<div class="cv" style="grid-template-columns:1fr"></div>`;
+    const cv = $('.cv', body);
+    for (let i = 0; i < vs.length; i++) { const c = await drawBanner(vs[i], i); cv.insertAdjacentHTML('beforeend', '<figure></figure>'); const fg = cv.lastElementChild; fg.appendChild(c); fg.insertAdjacentHTML('beforeend', `<figcaption>시안 ${i + 1} (1200×400)<button class="btn sec sm">PNG</button></figcaption>`); $('button', fg).onclick = () => c.toBlob((b) => download(b, fname(t, 'png').replace('.png', `_${i + 1}.png`))); }
+  } else if (t === 'poster') {
+    const c = await drawPoster(d);
+    body.innerHTML = `<div class="cv" style="grid-template-columns:minmax(220px,360px)"><figure></figure></div>`;
+    const fg = $('figure', body); fg.appendChild(c); fg.insertAdjacentHTML('beforeend', `<figcaption>1080×1350<button class="btn sec sm">PNG</button></figcaption>`);
+    $('button', fg).onclick = () => c.toBlob((b) => download(b, fname(t, 'png')));
+  } else {
+    const items = Array.isArray(d.items) ? d.items : [];
+    if (!items.length) throw new Error('결과가 비어 있어요.');
+    body.innerHTML = `<div class="row" style="margin-bottom:10px"><button class="btn sec sm" data-all>전체 복사</button></div>` + items.map((it, i) => `<div class="item"><div class="t">${esc(it.label)} <button class="btn sec sm" data-i="${i}">복사</button></div><pre>${esc(it.text)}</pre></div>`).join('');
+    body.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => copyText(items[+b.dataset.i].text)));
+    $('[data-all]', body).onclick = () => copyText(items.map((it) => `[${it.label}]\n${it.text}`).join('\n\n'));
+  }
+}
+
+/* ---------- HTML templates (detail / landing) ---------- */
+function css() {
+  return `:root{--p:${brand.p};--s:${brand.s};--a:${brand.a}}*{box-sizing:border-box}body{margin:0;font-family:${FONT};color:#1E293B;line-height:1.65;background:#fff}img{max-width:100%}.wrap{max-width:var(--w,780px);margin:auto;padding:0 22px}.hero{background:linear-gradient(135deg,var(--p),var(--s));color:#fff;padding:72px 0 64px;text-align:center}.hero h1{font-size:clamp(28px,5vw,44px);line-height:1.25;margin:10px 0 14px;word-break:keep-all}.hero p{font-size:18px;opacity:.92;margin:0 auto;max-width:560px;word-break:keep-all}.badge{display:inline-block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);padding:5px 14px;border-radius:99px;font-size:13px;font-weight:600}.btn{display:inline-block;background:var(--a);color:#fff;text-decoration:none;font-weight:800;padding:15px 30px;border-radius:12px;margin-top:26px;font-size:16px}.logo{height:34px;margin-bottom:26px;filter:none}sec{display:block}section{padding:60px 0}section h2{font-size:26px;margin:0 0 8px;color:var(--s);word-break:keep-all}.lead{color:#64748B;margin:0 0 28px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}.box{background:#F5F8FF;border-radius:16px;padding:22px}.box .ic{font-size:30px}.box h3{margin:8px 0 4px;font-size:17px;color:var(--s)}.box p{margin:0;color:#475569;font-size:15px}.alt{background:#F8FAFC}.num{width:34px;height:34px;border-radius:50%;background:var(--p);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;margin-bottom:8px}table{width:100%;border-collapse:collapse}td,th{padding:12px 10px;border-bottom:1px solid #E2E8F0;text-align:left;font-size:15px}th{width:32%;color:var(--p)}details{border:1px solid #E2E8F0;border-radius:12px;padding:14px 16px;margin-bottom:10px}summary{cursor:pointer;font-weight:700}details p{margin:10px 0 0;color:#475569}.q{font-size:17px;font-style:italic;color:var(--s)}.who{color:#64748B;font-size:14px;margin-top:6px}.sample{font-size:12px;color:#9A3412;background:#FFF7ED;border-radius:8px;padding:6px 10px;display:inline-block;margin-bottom:12px}.cta{background:var(--s);color:#fff;text-align:center}.cta h2{color:#fff}.cta p{opacity:.85}footer{padding:26px;text-align:center;color:#94A3B8;font-size:13px}`;
+}
+function logoHTML() { return brand.logo ? `<img class="logo" src="${esc(brand.logo)}" alt="${esc(brand.name)}">` : `<div style="font-weight:800;font-size:20px;margin-bottom:22px">${esc(brand.name)}</div>`; }
+function doc(title, bodyHtml, w) { return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>:root{--w:${w}px}${css()}</style></head><body>${bodyHtml}<footer>© ${esc(brand.name)}${brand.slogan ? ' · ' + esc(brand.slogan) : ''}</footer></body></html>`; }
+const A = (v) => (Array.isArray(v) ? v : []);
+function detailHTML(d) {
+  return doc(d.headline, `<div class="hero"><div class="wrap">${logoHTML()}<h1>${esc(d.headline)}</h1><p>${esc(d.sub)}</p>${d.cta ? `<a class="btn" href="#cta">${esc(d.cta)}</a>` : ''}</div></div>
+<section><div class="wrap"><div class="grid">${A(d.highlights).map((h) => `<div class="box"><div class="ic">${esc(h.icon)}</div><h3>${esc(h.title)}</h3><p>${esc(h.desc)}</p></div>`).join('')}</div></div></section>
+${A(d.sections).map((s, i) => `<section class="${i % 2 ? '' : 'alt'}"><div class="wrap"><h2>${esc(s.title)}</h2><p class="lead" style="color:#475569;font-size:16px">${esc(s.body).replace(/\n/g, '<br>')}</p></div></section>`).join('')}
+${A(d.specs).length ? `<section><div class="wrap"><h2>상품 정보</h2><p class="lead"></p><table>${A(d.specs).map((r) => `<tr><th>${esc(r.k)}</th><td>${esc(r.v)}</td></tr>`).join('')}</table></div></section>` : ''}
+${A(d.faq).length ? `<section class="alt"><div class="wrap"><h2>자주 묻는 질문</h2><p class="lead"></p>${A(d.faq).map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('')}</div></section>` : ''}
+<section class="cta" id="cta"><div class="wrap"><h2>${esc(d.cta || '지금 시작해 보세요')}</h2><a class="btn" href="#">${esc(d.cta || '문의하기')}</a></div></section>`, 780);
+}
+function landingHTML(d) {
+  const h = d.hero || {}, c = d.cta || {};
+  return doc(h.title, `<div class="hero"><div class="wrap">${logoHTML()}${h.badge ? `<span class="badge">${esc(h.badge)}</span>` : ''}<h1>${esc(h.title)}</h1><p>${esc(h.sub)}</p>${h.cta ? `<a class="btn" href="#cta">${esc(h.cta)}</a>` : ''}</div></div>
+${A(d.problems).length ? `<section><div class="wrap"><h2>이런 고민, 있으셨죠?</h2><p class="lead"></p><div class="grid">${A(d.problems).map((p) => `<div class="box"><h3>${esc(p.title)}</h3><p>${esc(p.desc)}</p></div>`).join('')}</div></div></section>` : ''}
+<section class="alt"><div class="wrap"><h2>이렇게 해결해요</h2><p class="lead"></p><div class="grid">${A(d.features).map((f) => `<div class="box" style="background:#fff"><div class="ic">${esc(f.icon)}</div><h3>${esc(f.title)}</h3><p>${esc(f.desc)}</p></div>`).join('')}</div></div></section>
+${A(d.steps).length ? `<section><div class="wrap"><h2>시작은 간단해요</h2><p class="lead"></p><div class="grid">${A(d.steps).map((s, i) => `<div class="box"><div class="num">${i + 1}</div><h3>${esc(s.title)}</h3><p>${esc(s.desc)}</p></div>`).join('')}</div></div></section>` : ''}
+${A(d.proof).length ? `<section class="alt"><div class="wrap"><h2>고객 이야기</h2><div class="sample">샘플 문구예요. 실제 후기로 교체해 주세요.</div><div class="grid">${A(d.proof).map((p) => `<div class="box" style="background:#fff"><div class="q">“${esc(p.quote)}”</div><div class="who">${esc(p.who)}</div></div>`).join('')}</div></div></section>` : ''}
+${A(d.faq).length ? `<section><div class="wrap"><h2>자주 묻는 질문</h2><p class="lead"></p>${A(d.faq).map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('')}</div></section>` : ''}
+<section class="cta" id="cta"><div class="wrap"><h2>${esc(c.title)}</h2><p>${esc(c.sub)}</p><a class="btn" href="#">${esc(c.button)}</a></div></section>`, 1040);
+}
+
+/* ---------- canvas drawing ---------- */
+let logoImg = null, logoSrc = null;
+async function getLogo() {
+  const src = brand.logo || '/logo.svg';
+  if (logoSrc === src && logoImg) return logoImg;
+  logoImg = await new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+  logoSrc = src; return logoImg;
+}
+function wrap(ctx, text, maxW) {
+  const lines = []; String(text || '').split('\n').forEach((para) => {
+    let line = ''; for (const ch of para) { const t = line + ch; if (ctx.measureText(t).width > maxW && line) { lines.push(line.trimEnd()); line = ch === ' ' ? '' : ch; } else line = t; }
+    lines.push(line);
+  }); return lines;
+}
+function para(ctx, text, x, y, maxW, lh, maxLines) { const ls = wrap(ctx, text, maxW).slice(0, maxLines || 99); ls.forEach((l, i) => ctx.fillText(l, x, y + i * lh)); return y + ls.length * lh; }
+function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function mk(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
+function grad(ctx, w, h) { const g = ctx.createLinearGradient(0, 0, w, h); g.addColorStop(0, brand.p); g.addColorStop(1, brand.s); return g; }
+async function stamp(ctx, w, h, onDark) {
+  const im = await getLogo(); const lh = Math.round(h * 0.05);
+  if (im && im.width) { const lw = lh * (im.width / im.height); ctx.save(); if (onDark) { ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(255,255,255,.92)'; rr(ctx, 40, 36, lw + 28, lh + 20, 14); ctx.fill(); } ctx.drawImage(im, onDark ? 54 : 44, onDark ? 46 : 40, lw, lh); ctx.restore(); }
+  else { ctx.fillStyle = onDark ? '#fff' : brand.s; ctx.font = `800 ${lh * 0.7}px ${FONT}`; ctx.textBaseline = 'top'; ctx.fillText(brand.name, 48, 44); }
+}
+async function drawCard(s, i, n) {
+  const W = 1080, [c, x] = mk(W, W); const kind = s.kind === 'cover' || i === 0 ? 'cover' : (s.kind === 'cta' || i === n - 1 ? 'cta' : 'body');
+  x.textBaseline = 'top';
+  if (kind === 'cover') {
+    x.fillStyle = grad(x, W, W); x.fillRect(0, 0, W, W); x.fillStyle = brand.a; x.fillRect(80, 440, 120, 12);
+    x.fillStyle = '#fff'; x.font = `800 84px ${FONT}`; const y = para(x, s.title, 80, 480, 920, 110, 4);
+    x.font = `500 38px ${FONT}`; x.globalAlpha = .9; para(x, s.body, 80, y + 24, 920, 54, 3); x.globalAlpha = 1;
+    await stamp(x, W, W, true);
+  } else if (kind === 'cta') {
+    x.fillStyle = brand.a; x.fillRect(0, 0, W, W);
+    x.fillStyle = '#fff'; x.font = `800 80px ${FONT}`; const y = para(x, s.title, 80, 300, 920, 106, 4);
+    x.font = `500 38px ${FONT}`; para(x, s.body, 80, y + 28, 920, 54, 4);
+    x.fillStyle = brand.s; rr(x, 80, 840, 460, 110, 55); x.fill(); x.fillStyle = '#fff'; x.font = `700 36px ${FONT}`; x.fillText(brand.name, 120, 874);
+    await stamp(x, W, W, true);
+  } else {
+    x.fillStyle = '#fff'; x.fillRect(0, 0, W, W); x.fillStyle = brand.p; x.fillRect(0, 0, W, 16);
+    x.fillStyle = brand.a; x.beginPath(); x.arc(130, 250, 50, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = `800 48px ${FONT}`; x.textAlign = 'center'; x.fillText(String(i), 130, 226); x.textAlign = 'left';
+    x.fillStyle = brand.s; x.font = `800 68px ${FONT}`; const y = para(x, s.title, 80, 340, 920, 92, 3);
+    x.fillStyle = '#475569'; x.font = `500 42px ${FONT}`; para(x, s.body, 80, y + 30, 920, 64, 6);
+    x.fillStyle = '#94A3B8'; x.font = `600 28px ${FONT}`; x.fillText(`${i + 1} / ${n}`, 920, 1000);
+    await stamp(x, W, W, false);
+  }
+  return c;
+}
+async function drawBanner(v, i) {
+  const W = 1200, H = 400, [c, x] = mk(W, H); x.textBaseline = 'top';
+  const g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, i % 2 ? brand.s : brand.p); g.addColorStop(1, i % 2 ? brand.p : brand.s); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = 'rgba(255,255,255,.07)'; x.beginPath(); x.arc(1080, 60, 240, 0, 7); x.fill();
+  x.fillStyle = '#fff'; x.font = `800 58px ${FONT}`; const y = para(x, v.headline, 70, 110, 800, 74, 2);
+  x.font = `500 28px ${FONT}`; x.globalAlpha = .9; para(x, v.sub, 70, y + 8, 800, 40, 2); x.globalAlpha = 1;
+  if (v.cta) { x.font = `700 28px ${FONT}`; const w = x.measureText(v.cta).width + 64; x.fillStyle = brand.a; rr(x, 70, 300, w, 62, 31); x.fill(); x.fillStyle = '#fff'; x.fillText(v.cta, 102, 315); }
+  const im = await getLogo(); if (im && im.width) { const lh = 46, lw = lh * im.width / im.height; x.fillStyle = 'rgba(255,255,255,.92)'; rr(x, W - lw - 76, 28, lw + 28, lh + 16, 12); x.fill(); x.drawImage(im, W - lw - 62, 36, lw, lh); }
+  return c;
+}
+async function drawPoster(d) {
+  const W = 1080, H = 1350, [c, x] = mk(W, H); x.textBaseline = 'top';
+  x.fillStyle = grad(x, W, H); x.fillRect(0, 0, W, H); x.fillStyle = 'rgba(255,255,255,.06)'; x.beginPath(); x.arc(900, 1150, 420, 0, 7); x.fill();
+  let y = 260;
+  if (d.badge) { x.font = `700 32px ${FONT}`; const w = x.measureText(d.badge).width + 56; x.fillStyle = brand.a; rr(x, 80, y, w, 64, 32); x.fill(); x.fillStyle = '#fff'; x.fillText(d.badge, 108, y + 14); y += 110; }
+  x.fillStyle = '#fff'; x.font = `800 96px ${FONT}`; y = para(x, d.headline, 80, y, 920, 124, 4);
+  x.font = `500 40px ${FONT}`; x.globalAlpha = .9; y = para(x, d.sub, 80, y + 20, 920, 58, 3) + 30; x.globalAlpha = 1;
+  A(d.details).slice(0, 4).forEach((r) => { x.fillStyle = 'rgba(255,255,255,.12)'; rr(x, 80, y, 920, 92, 18); x.fill(); x.fillStyle = brand.a; x.font = `800 30px ${FONT}`; x.fillText(r.k, 110, y + 28); x.fillStyle = '#fff'; x.font = `600 32px ${FONT}`; x.fillText(String(r.v).slice(0, 26), 290, y + 27); y += 108; });
+  if (d.cta) { x.font = `800 40px ${FONT}`; const w = x.measureText(d.cta).width + 90; x.fillStyle = brand.a; rr(x, 80, 1160, w, 96, 48); x.fill(); x.fillStyle = '#fff'; x.fillText(d.cta, 125, 1186); }
+  await stamp(x, W, W * 1.25 * 0.8, true);
+  return c;
+}
+
+boot();
+</script>
+</body>
+</html>

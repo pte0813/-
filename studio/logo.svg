@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="160" viewBox="0 0 480 160" role="img" aria-label="플로우보드 FlowBoard">
+  <rect x="8" y="24" width="112" height="112" rx="24" fill="#0F172A"/>
+  <rect x="28" y="92" width="16" height="28" rx="4" fill="#2563EB"/>
+  <rect x="52" y="72" width="16" height="48" rx="4" fill="#2563EB"/>
+  <rect x="76" y="52" width="16" height="68" rx="4" fill="#2563EB"/>
+  <path d="M24 84 C46 84 52 56 72 56 S98 44 108 40" fill="none" stroke="#F97316" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="108" cy="40" r="7" fill="#F97316"/>
+  <text x="140" y="92" font-family="Pretendard, 'Noto Sans KR', sans-serif" font-size="44" font-weight="700" fill="#0F172A">플로우보드</text>
+  <text x="142" y="122" font-family="Pretendard, 'Noto Sans KR', sans-serif" font-size="18" fill="#2563EB">FlowBoard</text>
+</svg>

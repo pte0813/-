@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>플로우보드 · 마케팅 자동화 대시보드</title>
+<style>
+:root{--blue:#2563EB;--navy:#0F172A;--orange:#F97316;--bg:#F1F5F9;--card:#fff;--line:#E2E8F0;--mute:#64748B;--ok:#16A34A;--bad:#DC2626}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--navy);font-family:Pretendard,'Noto Sans KR',system-ui,sans-serif;font-size:14px}
+header{background:var(--navy);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0}header small{color:#94A3B8}
+header .sp{flex:1}
+main{max-width:1200px;margin:0 auto;padding:20px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:15px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.card h2 .sp{flex:1}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi .l{color:var(--mute);font-size:12px}.kpi .v{font-size:24px;font-weight:700;margin:4px 0}.kpi .d{font-size:12px}
+.up{color:var(--ok)}.down{color:var(--bad)}
+.grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:600;font-size:12px}
+.tablewrap{overflow-x:auto}
+button,select,input,textarea{font:inherit}
+button{background:var(--blue);color:#fff;border:0;border-radius:8px;padding:7px 12px;cursor:pointer}
+button.ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
+button.acc{background:var(--orange)}button.x{background:none;color:var(--mute);padding:2px 6px}
+input,select,textarea{border:1px solid var(--line);border-radius:8px;padding:7px 8px;background:#fff;color:var(--navy)}
+.seg button{background:#fff;color:var(--navy);border:1px solid var(--line);border-radius:0;padding:6px 12px}
+.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}
+.seg button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.form{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;background:#E2E8F0}
+.tag.plan{background:#DBEAFE;color:#1D4ED8}.tag.due{background:#FFEDD5;color:#C2410C}.tag.done{background:#DCFCE7;color:#15803D}
+.camp{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.camp .t{flex:1}.camp .m{color:var(--mute);font-size:12px}
+pre{white-space:pre-wrap;background:#F8FAFC;border:1px solid var(--line);border-radius:8px;padding:12px;margin:0;font-family:inherit;line-height:1.6}
+.note{color:var(--mute);font-size:12px}
+.legend span{margin-right:12px;font-size:12px}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+</style>
+</head>
+<body>
+<header>
+  <h1>플로우보드</h1><small>흩어진 마케팅을 한 흐름으로</small>
+  <span class="sp"></span>
+  <span id="srcBadge" class="tag"></span>
+  <button class="ghost" id="resetBtn">샘플로 초기화</button>
+</header>
+<main>
+  <div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+    <b>기간</b>
+    <span class="seg" id="range"><button data-d="7" class="on">7일</button><button data-d="14">14일</button></span>
+    <span class="note">직전 같은 기간과 비교해요. 데이터 기준일: <b id="asof"></b></span>
+  </div>
+
+  <section class="kpis" id="kpis"></section>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>일별 추이 <span class="sp"></span><span class="legend"><span><i style="background:#2563EB"></i>클릭(왼쪽 축)</span><span><i style="background:#F97316"></i>전환(오른쪽 축)</span></span></h2>
+      <svg id="chart" viewBox="0 0 640 240" style="width:100%;height:auto"></svg>
+    </div>
+    <div class="card">
+      <h2>채널별 성과</h2>
+      <div class="tablewrap"><table id="chTable"></table></div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>캠페인 예약</h2>
+      <form class="form" id="campForm">
+        <input id="cTitle" placeholder="캠페인 이름" required style="flex:1;min-width:140px">
+        <select id="cCh"></select>
+        <input id="cWhen" type="datetime-local" required>
+        <button>추가</button>
+      </form>
+      <div id="camps"></div>
+      <p class="note">※ 이 화면은 일정을 기록하고 시간이 되면 "확인 필요"로 알려 줘요. 실제 게시·발송은 각 채널에서 해야 해요.</p>
+    </div>
+    <div class="card">
+      <h2>자동 리포트 <span class="sp"></span><button class="ghost" id="copyBtn">복사</button><button id="genBtn">생성</button></h2>
+      <pre id="report">‘생성’을 누르면 선택한 기간의 리포트가 만들어져요.</pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>지표 입력</h2>
+    <form class="form" id="rowForm">
+      <input id="rDate" type="date" required>
+      <select id="rCh"></select>
+      <input id="rSpend" type="number" min="0" placeholder="광고비(원)" required style="width:120px">
+      <input id="rImp" type="number" min="0" placeholder="노출" required style="width:100px">
+      <input id="rClk" type="number" min="0" placeholder="클릭" required style="width:90px">
+      <input id="rConv" type="number" min="0" placeholder="전환" required style="width:90px">
+      <input id="rRev" type="number" min="0" placeholder="매출(원)" required style="width:120px">
+      <button>추가</button>
+    </form>
+    <details><summary>CSV로 한꺼번에 붙여넣기</summary>
+      <p class="note">형식: 날짜,채널,광고비,노출,클릭,전환,매출 (한 줄에 하나, 헤더는 있어도 돼요). 붙이면 실제 데이터로 바뀌고 샘플은 사라져요.</p>
+      <textarea id="csv" rows="4" style="width:100%"></textarea>
+      <button class="ghost" id="csvBtn" style="margin-top:6px">불러오기</button>
+    </details>
+  </div>
+</main>
+
+<script>
+const CHANNELS=['네이버 검색광고','인스타그램','이메일'];
+const KEY='flowboard.v1';
+const $=s=>document.querySelector(s);
+const won=n=>Math.round(n).toLocaleString('ko-KR')+'원';
+const num=n=>Math.round(n).toLocaleString('ko-KR');
+const pct=n=>(n*100).toFixed(1)+'%';
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+
+function sample(){
+  const rows=[],base=new Date();base.setHours(0,0,0,0);
+  const prof={'네이버 검색광고':[90000,9000,380,14,2.6],'인스타그램':[60000,22000,330,8,1.7],'이메일':[8000,5000,260,12,5.5]};
+  let s=7;const r=()=>(s=(s*9301+49297)%233280)/233280;
+  for(let i=27;i>=0;i--){const d=new Date(base);d.setDate(d.getDate()-i);
+    for(const c of CHANNELS){const [sp,im,cl,cv,ro]=prof[c];const k=0.8+r()*0.4,t=1+(27-i)*0.008;
+      const spend=sp*k,conv=cv*k*t;rows.push({date:iso(d),channel:c,spend:Math.round(spend),impressions:Math.round(im*k),clicks:Math.round(cl*k*t),conversions:Math.round(conv),revenue:Math.round(spend*ro*(0.85+r()*0.3))});}}
+  return rows;
+}
+let st=load();
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.rows)return j}catch(e){}
+  return {rows:sample(),camps:[],demo:true}}
+function save(){localStorage.setItem(KEY,JSON.stringify(st))}
+
+let days=7;
+const sum=rows=>rows.reduce((a,r)=>({spend:a.spend+r.spend,imp:a.imp+r.impressions,clk:a.clk+r.clicks,conv:a.conv+r.conversions,rev:a.rev+r.revenue}),{spend:0,imp:0,clk:0,conv:0,rev:0});
+function maxDate(){return st.rows.reduce((m,r)=>r.date>m?r.date:m,'0000-00-00')}
+function window_(offset){ // offset 0 = current period, 1 = previous
+  const end=new Date(maxDate()+'T00:00:00');end.setDate(end.getDate()-offset*days);
+  const start=new Date(end);start.setDate(start.getDate()-days+1);
+  const a=iso(start),b=iso(end);return st.rows.filter(r=>r.date>=a&&r.date<=b)}
+const derived=t=>({ctr:t.imp?t.clk/t.imp:0,cvr:t.clk?t.conv/t.clk:0,roas:t.spend?t.rev/t.spend:0,cpa:t.conv?t.spend/t.conv:0});
+function delta(c,p,inverse){if(!p)return '<span class="d note">비교 데이터 없음</span>';const d=(c-p)/p;const good=inverse?d<0:d>0;
+  return `<span class="d ${good?'up':'down'}">${d>=0?'▲':'▼'} ${Math.abs(d*100).toFixed(1)}%</span> <span class="note">vs 직전 ${days}일</span>`}
+
+function render(){
+  $('#srcBadge').textContent=st.demo?'샘플 데이터':'내 데이터';$('#srcBadge').className='tag '+(st.demo?'due':'done');
+  $('#asof').textContent=maxDate();
+  const cur=window_(0),prev=window_(1),t=sum(cur),p=sum(prev),dt=derived(t),dp=derived(p);
+  const K=[['광고비',won(t.spend),delta(t.spend,p.spend,true)],['클릭',num(t.clk),delta(t.clk,p.clk)],['전환',num(t.conv),delta(t.conv,p.conv)],
+    ['매출',won(t.rev),delta(t.rev,p.rev)],['ROAS',dt.roas.toFixed(2)+'배',delta(dt.roas,dp.roas)],['전환당 비용',won(dt.cpa),delta(dt.cpa,dp.cpa,true)]];
+  $('#kpis').innerHTML=K.map(k=>`<div class="card kpi"><div class="l">${k[0]}</div><div class="v">${k[1]}</div>${k[2]}</div>`).join('');
+  // channel table
+  const by=CHANNELS.map(c=>{const x=sum(cur.filter(r=>r.channel===c));return {c,x,d:derived(x)}});
+  $('#chTable').innerHTML='<tr><th>채널</th><th>광고비</th><th>클릭</th><th>전환</th><th>ROAS</th></tr>'+by.map(b=>`<tr><td>${b.c}</td><td>${num(b.x.spend)}</td><td>${num(b.x.clk)}</td><td>${num(b.x.conv)}</td><td>${b.d.roas.toFixed(2)}</td></tr>`).join('');
+  drawChart(cur);renderCamps();
+}
+function drawChart(cur){
+  const ds=[...new Set(cur.map(r=>r.date))].sort();const W=640,H=240,L=40,R=30,T=10,B=26;
+  const clk=ds.map(d=>cur.filter(r=>r.date===d).reduce((a,r)=>a+r.clicks,0)),cv=ds.map(d=>cur.filter(r=>r.date===d).reduce((a,r)=>a+r.conversions,0));
+  const mc=Math.max(1,...clk),mv=Math.max(1,...cv);
+  const X=i=>L+(ds.length<2?0:i*(W-L-R)/(ds.length-1)),Y=(v,m)=>T+(H-T-B)*(1-v/m);
+  const line=(a,m,col)=>`<polyline fill="none" stroke="${col}" stroke-width="2.5" points="${a.map((v,i)=>X(i)+','+Y(v,m)).join(' ')}"/>`+a.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v,m)}" r="3" fill="${col}"><title>${ds[i]} ${v}</title></circle>`).join('');
+  let g='';for(let i=0;i<=4;i++){const y=T+(H-T-B)*i/4;g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#E2E8F0"/><text x="${L-6}" y="${y+4}" text-anchor="end" font-size="10" fill="#64748B">${Math.round(mc*(1-i/4))}</text>`}
+  const lab=ds.map((d,i)=>(i%Math.ceil(ds.length/7)===0)?`<text x="${X(i)}" y="${H-8}" text-anchor="middle" font-size="10" fill="#64748B">${d.slice(5)}</text>`:'').join('');
+  $('#chart').innerHTML=g+lab+line(clk,mc,'#2563EB')+line(cv,mv,'#F97316')+[0,1,2,3,4].map(i=>`<text x="${W-R+4}" y="${T+(H-T-B)*i/4+4}" font-size="10" fill="#F97316">${Math.round(mv*(1-i/4))}</text>`).join('');
+}
+
+// campaigns
+function renderCamps(){
+  const now=Date.now();
+  const list=[...st.camps].sort((a,b)=>a.when.localeCompare(b.when));
+  $('#camps').innerHTML=list.length?list.map(c=>{
+    const past=new Date(c.when).getTime()<=now;const tag=c.done?'<span class="tag done">완료</span>':past?'<span class="tag due">확인 필요</span>':'<span class="tag plan">예약됨</span>';
+    return `<div class="camp">${tag}<div class="t"><b>${esc(c.title)}</b><div class="m">${esc(c.channel)} · ${c.when.replace('T',' ')}</div></div>${c.done?'':`<button class="ghost" data-done="${c.id}">완료</button>`}<button class="x" data-del="${c.id}">✕</button></div>`}).join(''):'<p class="note">예약된 캠페인이 없어요.</p>';
+}
+const esc=s=>s.replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+$('#camps').onclick=e=>{const d=e.target.dataset;if(d.del){st.camps=st.camps.filter(c=>c.id!=d.del)}else if(d.done){st.camps.find(c=>c.id==d.done).done=true}else return;save();renderCamps()};
+$('#campForm').onsubmit=e=>{e.preventDefault();st.camps.push({id:Date.now(),title:$('#cTitle').value.trim(),channel:$('#cCh').value,when:$('#cWhen').value,done:false});$('#cTitle').value='';save();renderCamps()};
+
+// report
+function report(){
+  const cur=window_(0),prev=window_(1),t=sum(cur),p=sum(prev),d=derived(t),dp=derived(p);
+  const ch=CHANNELS.map(c=>{const x=sum(cur.filter(r=>r.channel===c));return {c,x,d:derived(x)}}).filter(b=>b.x.spend>0).sort((a,b)=>b.d.roas-a.d.roas);
+  const chg=(a,b)=>b?((a-b)/b*100>=0?'+':'')+((a-b)/b*100).toFixed(1)+'%':'-';
+  const dates=[...new Set(cur.map(r=>r.date))].sort();
+  let o=`[마케팅 리포트] ${dates[0]} ~ ${dates[dates.length-1]} (최근 ${days}일)\n\n■ 요약\n`;
+  o+=`- 광고비 ${won(t.spend)} (${chg(t.spend,p.spend)}) / 매출 ${won(t.rev)} (${chg(t.rev,p.rev)})\n- 클릭 ${num(t.clk)} (${chg(t.clk,p.clk)}) / 전환 ${num(t.conv)} (${chg(t.conv,p.conv)})\n- ROAS ${d.roas.toFixed(2)}배 · CTR ${pct(d.ctr)} · 전환율 ${pct(d.cvr)} · 전환당 비용 ${won(d.cpa)}\n`;
+  if(ch.length){const b=ch[0],w=ch[ch.length-1];o+=`\n■ 채널\n`+ch.map(x=>`- ${x.c}: ROAS ${x.d.roas.toFixed(2)}배, 전환 ${num(x.x.conv)}건, 광고비 ${won(x.x.spend)}`).join('\n')+`\n\n■ 다음 할 일 제안\n`;
+    const tips=[];
+    if(ch.length>1)tips.push(`${b.c}의 ROAS가 가장 높아요(${b.d.roas.toFixed(2)}배). ${w.c}(${w.d.roas.toFixed(2)}배)에서 일부 예산을 옮겨 테스트해 보세요.`);
+    if(p.spend&&d.roas<dp.roas)tips.push(`ROAS가 직전 기간보다 떨어졌어요(${dp.roas.toFixed(2)}→${d.roas.toFixed(2)}). 소재·타겟을 점검해 보세요.`);
+    if(p.spend&&d.cpa>dp.cpa*1.1)tips.push('전환당 비용이 10% 넘게 올랐어요. 비효율 키워드·소재를 정리해 보세요.');
+    if(d.ctr<0.02)tips.push('CTR이 낮아요. 광고 문구와 이미지를 바꿔 A/B 테스트해 보세요.');
+    if(!tips.length)tips.push('전반적으로 안정적이에요. 잘 되는 채널의 예산을 조금씩 늘려 보세요.');
+    o+=tips.map((x,i)=>`${i+1}. ${x}`).join('\n');}
+  const up=st.camps.filter(c=>!c.done).sort((a,b)=>a.when.localeCompare(b.when)).slice(0,5);
+  if(up.length)o+=`\n\n■ 예정/확인 필요 캠페인\n`+up.map(c=>`- ${c.when.replace('T',' ')} ${c.title} (${c.channel})`).join('\n');
+  return o;
+}
+$('#genBtn').onclick=()=>$('#report').textContent=report();
+$('#copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('#report').textContent);$('#copyBtn').textContent='복사됨';setTimeout(()=>$('#copyBtn').textContent='복사',1200)}catch(e){alert('복사 권한이 없어요. 직접 선택해서 복사해 주세요.')}};
+
+// data input
+$('#rowForm').onsubmit=e=>{e.preventDefault();if(st.demo){st.rows=[];st.demo=false}
+  st.rows.push({date:$('#rDate').value,channel:$('#rCh').value,spend:+$('#rSpend').value,impressions:+$('#rImp').value,clicks:+$('#rClk').value,conversions:+$('#rConv').value,revenue:+$('#rRev').value});
+  e.target.reset();$('#rDate').value=iso(new Date());save();render()};
+$('#csvBtn').onclick=e=>{e.preventDefault();const out=[];
+  for(const line of $('#csv').value.split(/\r?\n/)){const f=line.split(',').map(x=>x.trim());if(f.length<7||!/^\d{4}-\d{2}-\d{2}$/.test(f[0]))continue;const n=f.slice(2,7).map(Number);if(n.some(isNaN))continue;
+    out.push({date:f[0],channel:f[1],spend:n[0],impressions:n[1],clicks:n[2],conversions:n[3],revenue:n[4]})}
+  if(!out.length){alert('읽을 수 있는 줄이 없어요. 날짜는 2025-01-31 형식이어야 해요.');return}
+  const names=[...new Set(out.map(r=>r.channel))];for(const n of names)if(!CHANNELS.includes(n))CHANNELS.push(n);
+  st.rows=out;st.demo=false;save();fillSelects();render();alert(out.length+'줄을 불러왔어요.')};
+$('#resetBtn').onclick=()=>{if(confirm('입력한 데이터와 캠페인이 모두 지워지고 샘플로 돌아가요. 계속할까요?')){localStorage.removeItem(KEY);location.reload()}};
+$('#range').onclick=e=>{const b=e.target.closest('button');if(!b)return;days=+b.dataset.d;[...$('#range').children].forEach(x=>x.classList.toggle('on',x===b));render()};
+
+function fillSelects(){const o=CHANNELS.map(c=>`<option>${esc(c)}</option>`).join('');$('#cCh').innerHTML=o;$('#rCh').innerHTML=o}
+// restore channels from saved data
+for(const r of st.rows)if(!CHANNELS.includes(r.channel))CHANNELS.push(r.channel);
+fillSelects();$('#rDate').value=iso(new Date());render();setInterval(renderCamps,60000);
+</script>
+</body>
+</html>

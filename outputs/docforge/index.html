@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>문서 자동 작성기</title>
+<meta name="claude:search" content="업무보고서, 출장보고서, 회의록, 품의서, 휴가신청서, 견적서 등 회사에서 자주 쓰는 문서 24종을 양식에 맞춰 입력하면 바로 완성하는 한국어 문서 작성 도구예요. 실시간 A4 미리보기를 보면서 Word(.docx)와 PDF로 저장하고, AI가 초안을 채우거나 문장을 다듬어 줘요. 사내 문서 템플릿, 보고서 생성기, 서식 자동화라고도 불러요.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+/* Layout idea: 좌측 문서 목록 / 중앙 입력 양식 / 우측 A4 미리보기. 좁은 화면은 입력·미리보기 탭 전환 */
+:root{
+  --bg:#EEF2F5; --surface:#FFFFFF; --ink:#18232F; --muted:#5B6877; --line:#D6DDE5;
+  --accent:#0E6B73; --accent-ink:#FFFFFF; --accent-soft:#DDEFF0; --warn:#A3501A;
+  --font:'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#10161C; --surface:#18212A; --ink:#E6EDF3; --muted:#9AA8B6; --line:#2A3642;
+    --accent:#4FB7BF; --accent-ink:#06282B; --accent-soft:#17343A; --warn:#E3A06B; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#10161C; --surface:#18212A; --ink:#E6EDF3; --muted:#9AA8B6; --line:#2A3642;
+  --accent:#4FB7BF; --accent-ink:#06282B; --accent-soft:#17343A; --warn:#E3A06B; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{text-wrap:balance;margin:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+header.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:14px 20px;background:var(--surface);border-bottom:1px solid var(--line)}
+header.top h1{font-size:18px;font-weight:700}
+header.top p{margin:0;color:var(--muted);font-size:13px;flex:1;min-width:220px}
+details.me{position:relative}
+details.me summary{cursor:pointer;list-style:none;padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-weight:500}
+details.me summary::-webkit-details-marker{display:none}
+details.me[open] summary{border-color:var(--accent)}
+.me-panel{position:absolute;right:0;top:calc(100% + 6px);z-index:20;width:min(340px,calc(100vw - 32px));background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.14)}
+.me-panel p{margin:0;color:var(--muted);font-size:12px}
+
+.shell{display:grid;grid-template-columns:230px minmax(340px,1fr) minmax(360px,1fr);gap:16px;padding:16px 20px;align-items:start}
+.tabs{display:none}
+aside.list{position:sticky;top:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;max-height:calc(100vh - 24px);overflow:auto}
+aside.list input{width:100%;margin-bottom:8px}
+.cat{margin:12px 0 4px;font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.02em}
+.doc-btn{display:block;width:100%;text-align:left;border:0;background:transparent;padding:6px 8px;border-radius:6px;cursor:pointer}
+.doc-btn:hover{background:var(--accent-soft)}
+.doc-btn[aria-current="true"]{background:var(--accent);color:var(--accent-ink);font-weight:500}
+
+section.form,section.preview{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+section.preview{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;background:var(--bg)}
+.form-head{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;justify-content:space-between;margin-bottom:4px}
+.form-head h2{font-size:20px}
+.desc{margin:0 0 12px;color:var(--muted);font-size:13px}
+.note{margin:0 0 12px;padding:8px 10px;border-radius:8px;background:var(--accent-soft);font-size:12px}
+.ai{display:grid;gap:8px;padding:12px;border:1px dashed var(--accent);border-radius:10px;margin-bottom:16px}
+.ai[hidden]{display:none}
+.ai label{font-weight:500}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.fld{display:grid;gap:4px;min-width:0}
+.fld.wide{grid-column:1/-1}
+.fld>label,.lbl{font-size:12px;font-weight:500;color:var(--muted);display:flex;justify-content:space-between;gap:8px;align-items:center}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);min-width:0}
+textarea{resize:vertical;min-height:96px;line-height:1.55}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:.65}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table.ed{border-collapse:collapse;width:100%;min-width:480px}
+table.ed th{font-size:12px;text-align:left;padding:6px 8px;background:var(--bg);color:var(--muted);font-weight:500}
+table.ed td{padding:4px;border-top:1px solid var(--line)}
+table.ed td input{border-radius:6px;padding:6px 8px}
+table.ed td .calc{display:block;padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums}
+table.ed td.x{width:34px;text-align:center}
+.mini{border:0;background:transparent;color:var(--accent);cursor:pointer;font-size:12px;font-weight:500;padding:2px 4px;border-radius:4px}
+.mini:hover{text-decoration:underline}
+.mini[disabled]{opacity:.5;cursor:wait}
+.btn{border:1px solid var(--line);background:var(--surface);padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn[disabled]{opacity:.55;cursor:wait}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.actions .spacer{flex:1}
+.status{min-height:20px;margin-top:8px;font-size:13px;color:var(--muted)}
+.status.err{color:var(--warn)}
+
+.pv-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12px;color:var(--muted)}
+.pv-wrap{width:100%;overflow:hidden}
+/* 미리보기 용지는 테마와 무관하게 흰 종이 */
+.sheet{width:794px;min-height:1123px;background:#fff;color:#111;padding:56px 60px;font-family:var(--font);font-size:13.5px;line-height:1.6;transform-origin:top left;box-shadow:0 2px 12px rgba(0,0,0,.18)}
+.sheet .body{position:relative;width:674px}
+.blk{margin-bottom:14px}
+.b-title{text-align:center;font-size:26px;font-weight:700;letter-spacing:.12em;margin:4px 0 22px}
+.b-appr{display:flex;justify-content:flex-end}
+.b-appr table{border-collapse:collapse}
+.b-appr th,.b-appr td{border:1px solid #333;width:66px;text-align:center;font-size:12px;padding:2px}
+.b-appr th{background:#eef1f4;font-weight:500}
+.b-appr td{height:46px}
+table.kv,table.dt{border-collapse:collapse;width:100%}
+table.kv th,table.kv td,table.dt th,table.dt td{border:1px solid #333;padding:6px 9px;vertical-align:middle;white-space:pre-wrap;word-break:break-word}
+table.kv th{background:#eef1f4;font-weight:500;width:94px;text-align:center}
+table.dt th{background:#eef1f4;font-weight:500;text-align:center}
+table.dt td.n{text-align:right;font-variant-numeric:tabular-nums}
+table.dt tr.foot td{background:#f6f8fa;font-weight:500}
+table.dt tr.foot td.fl{text-align:right}
+.b-h{background:#e8edf3;font-weight:700;padding:5px 10px;margin-top:22px;margin-bottom:8px;font-size:14.5px}
+.b-p{white-space:pre-wrap;word-break:break-word;min-height:1.6em;padding:0 4px}
+.b-center{text-align:center;font-size:15px;white-space:pre-wrap;margin-top:26px}
+.b-center.big{font-size:20px;font-weight:700;letter-spacing:.2em}
+.b-right{text-align:right;white-space:pre-wrap;margin-top:22px;line-height:1.9}
+.b-right.bold{font-weight:700}
+
+@media (max-width:1180px){
+  .shell{grid-template-columns:1fr;padding:12px}
+  aside.list{position:static;max-height:210px}
+  section.preview{position:static;max-height:none}
+  .tabs{display:flex;gap:6px;padding:0 12px 4px}
+  .tabs button{flex:1}
+  .tabs button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .shell[data-view="form"] section.preview{display:none}
+  .shell[data-view="preview"] section.form{display:none}
+}
+@media (max-width:560px){ .grid{grid-template-columns:1fr} header.top{padding:12px} }
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>문서 자동 작성기</h1>
+  <p>양식을 고르고 항목만 채우면 A4 문서가 바로 완성돼요. Word와 PDF로 저장할 수 있어요.</p>
+  <details class="me" id="meBox">
+    <summary>내 정보 · 결재란</summary>
+    <div class="me-panel">
+      <p>한 번 입력하면 모든 문서에 자동으로 들어가요. 이 브라우저에만 저장돼요.</p>
+      <div class="fld"><label for="s_company">회사명</label><input id="s_company" placeholder="예: (주)한결컴퍼니"></div>
+      <div class="fld"><label for="s_dept">부서</label><input id="s_dept" placeholder="예: 마케팅팀"></div>
+      <div class="fld"><label for="s_name">이름</label><input id="s_name" placeholder="예: 김민지"></div>
+      <div class="fld"><label for="s_title">직위</label><input id="s_title" placeholder="예: 대리"></div>
+      <div class="fld"><label for="s_ceo">대표자</label><input id="s_ceo" placeholder="예: 박서준 (증명서·공문에 사용)"></div>
+      <label><input type="checkbox" id="s_appr" style="width:auto"> 보고서 위에 결재란 넣기</label>
+    </div>
+  </details>
+</header>
+
+<div class="tabs" id="tabs">
+  <button class="btn" data-v="form" aria-pressed="true">입력</button>
+  <button class="btn" data-v="preview" aria-pressed="false">미리보기</button>
+</div>
+
+<main class="shell" id="shell" data-view="form">
+  <aside class="list" aria-label="문서 종류">
+    <input id="q" type="search" placeholder="문서 검색 (예: 출장)" aria-label="문서 검색">
+    <div id="docList"></div>
+  </aside>
+
+  <section class="form" id="formPane">
+    <div class="form-head"><h2 id="docName"></h2></div>
+    <p class="desc" id="docDesc"></p>
+    <p class="note" id="docNote" hidden></p>
+
+    <div class="ai" id="aiBox" hidden>
+      <label for="aiBrief">AI로 초안 채우기 <span style="color:var(--muted);font-weight:400">핵심만 적으면 항목을 채워 줘요</span></label>
+      <textarea id="aiBrief" style="min-height:64px" placeholder="예: 12/10 부산 거래처 방문, 신규 계약 협의 완료, KTX 이용, 12/17까지 견적 재송부 필요"></textarea>
+      <div><button class="btn primary" id="aiDraft">초안 만들기</button></div>
+    </div>
+
+    <div id="formBody"></div>
+
+    <div class="actions">
+      <button class="btn primary" id="dlDocx">Word(.docx) 저장</button>
+      <button class="btn primary" id="dlPdf">PDF 저장</button>
+      <button class="btn" id="copyTxt">내용 복사</button>
+      <span class="spacer"></span>
+      <button class="btn" id="fillEx">예시 채우기</button>
+      <button class="btn" id="reset">비우기</button>
+    </div>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+  </section>
+
+  <section class="preview" id="pvPane" aria-label="미리보기">
+    <div class="pv-bar"><span>A4 미리보기</span><span id="pvPages"></span></div>
+    <div class="pv-wrap" id="pvWrap"><div id="pvHost"></div></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+/* ---------- 유틸 ---------- */
+const $=s=>document.querySelector(s);
+const el=(tag,props={},kids=[])=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(props)){if(k==='class')e.className=v;else if(k==='text')e.textContent=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v===true)e.setAttribute(k,'');else if(v!==false&&v!=null)e.setAttribute(k,v)}for(const c of[].concat(kids))if(c!=null)e.append(c);return e};
+const pad=n=>String(n).padStart(2,'0');
+const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const fmtDate=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?`${m[1]}년 ${+m[2]}월 ${+m[3]}일`:(s||'')};
+const won=n=>Number(n||0).toLocaleString('ko-KR');
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- 양식 정의 ---------- */
+const s=(k,l,o={})=>({k,l,t:'s',...o});
+const d=(k,l,o={})=>({k,l,t:'d',...o});
+const n=(k,l,o={})=>({k,l,t:'n',...o});
+const x=(k,l,o={})=>({k,l,t:'t',...o});
+const sel=(k,l,opts,o={})=>({k,l,t:'sel',opts,...o});
+const tb=(k,l,cols,o={})=>({k,l,t:'tbl',cols,rows:3,...o});
+const me=[d('date','작성일',{today:1}),s('author','작성자',{auto:'name'}),s('dept','부서',{auto:'dept'}),s('pos','직위',{auto:'title'})];
+
+const DOCS=[
+/* 보고서 */
+{id:'daily',cat:'보고서',name:'일일업무보고서',desc:'오늘 한 일과 내일 할 일을 정리해요.',fields:[...me,
+  tb('tasks','금일 업무',[{k:'task',l:'업무 내용',w:5,ph:'신규 캠페인 소재 검수'},{k:'prog',l:'진행률',w:1,ph:'80%'},{k:'note',l:'비고',w:2,ph:'디자인팀 회신 대기'}],{rows:4,ex:[{task:'신규 캠페인 소재 검수',prog:'80%',note:'디자인팀 회신 대기'},{task:'광고 성과 리포트 작성',prog:'100%',note:''},{task:'주간 회의 자료 준비',prog:'50%',note:'내일 오전 완료'}]}),
+  x('plan','익일 계획',{ph:'1. 소재 최종 확정 및 업로드\n2. 주간 회의 자료 마무리'}),
+  x('issue','특이사항 · 건의',{ph:'특이사항 없음',rows:3})],ex:{plan:'1. 소재 최종 확정 및 업로드\n2. 주간 회의 자료 마무리',issue:'특이사항 없음'}},
+{id:'weekly',cat:'보고서',name:'주간업무보고서',desc:'한 주의 실적과 다음 주 계획을 보고해요.',fields:[...me,s('period','보고 기간',{w:1,ph:'2026.12.08 ~ 2026.12.12'}),
+  tb('done','금주 실적',[{k:'task',l:'업무',w:4,ph:'12월 프로모션 배너 제작'},{k:'status',l:'진행 상황',w:3,ph:'완료'},{k:'note',l:'비고',w:2,ph:''}],{rows:4,ex:[{task:'12월 프로모션 배너 제작',status:'완료',note:''},{task:'뉴스레터 발송 세팅',status:'진행 중 (70%)',note:'수신자 목록 확인'}]}),
+  x('plan','차주 계획',{ph:'1. 뉴스레터 발송 및 결과 분석\n2. 1월 캠페인 기획안 초안'}),
+  x('issue','이슈 및 건의',{ph:'예산 증액 협의 필요',rows:3})],ex:{period:'2026.12.08 ~ 2026.12.12',plan:'1. 뉴스레터 발송 및 결과 분석\n2. 1월 캠페인 기획안 초안',issue:'예산 증액 협의 필요'}},
+{id:'monthly',cat:'보고서',name:'월간업무보고서',desc:'월간 목표 대비 실적과 개선점을 정리해요.',fields:[...me,s('period','보고 월',{ph:'2026년 12월'}),
+  tb('perf','주요 실적',[{k:'item',l:'업무 항목',w:4,ph:'신규 리드 확보'},{k:'goal',l:'목표',w:2,ph:'500건'},{k:'actual',l:'실적',w:2,ph:'540건'},{k:'rate',l:'달성률',w:1,ph:'108%'}],{rows:4,ex:[{item:'신규 리드 확보',goal:'500건',actual:'540건',rate:'108%'},{item:'뉴스레터 오픈율',goal:'25%',actual:'23%',rate:'92%'}]}),
+  x('result','주요 성과',{ph:'리드 목표 초과 달성'}),x('problem','문제점 및 개선 방안',{ph:'오픈율 하락 → 제목 A/B 테스트 도입'}),x('plan','익월 계획',{ph:'1월 신년 캠페인 런칭'})],ex:{period:'2026년 12월',result:'리드 목표 초과 달성',problem:'오픈율 하락 → 제목 A/B 테스트 도입',plan:'1월 신년 캠페인 런칭'}},
+{id:'trip',cat:'보고서',name:'출장보고서',desc:'출장 목적, 내용, 성과, 경비를 한 장으로 보고해요.',fields:[...me,s('dest','출장지',{ph:'부산 ㈜바다유통 본사'}),s('companion','동행자',{ph:'이도윤 과장'}),d('from','출장 시작'),d('to','출장 종료'),s('purpose','출장 목적',{w:1,ph:'신규 공급 계약 협의 및 현장 확인'}),
+  x('summary','출장 내용',{ph:'1. 12/10 오전 담당 임원 미팅\n2. 오후 물류센터 현장 점검'}),x('result','출장 결과 및 성과',{ph:'공급 단가 3% 인하에 합의, 계약서 초안 교환'}),x('follow','향후 조치사항',{ph:'12/17까지 수정 견적서 송부'}),
+  tb('exp','출장 경비',[{k:'item',l:'항목',w:2,ph:'교통비'},{k:'desc',l:'내역',w:4,ph:'서울-부산 KTX 왕복'},{k:'amt',l:'금액(원)',w:2,n:1,ph:'118000'}],{rows:3,sum:'amt',ex:[{item:'교통비',desc:'서울-부산 KTX 왕복',amt:'118000'},{item:'숙박비',desc:'1박',amt:'95000'}]})],
+  ex:{dest:'부산 ㈜바다유통 본사',companion:'이도윤 과장',purpose:'신규 공급 계약 협의 및 현장 확인',summary:'1. 12/10 오전 담당 임원 미팅\n2. 오후 물류센터 현장 점검',result:'공급 단가 3% 인하에 합의, 계약서 초안 교환',follow:'12/17까지 수정 견적서 송부'}},
+{id:'project',cat:'보고서',name:'프로젝트 결과보고서',desc:'프로젝트 종료 후 성과와 교훈을 정리해요.',fields:[...me,s('project','프로젝트명',{ph:'2026 하반기 브랜드 캠페인'}),s('period','수행 기간',{ph:'2026.07 ~ 2026.12'}),s('pm','책임자',{ph:'김민지'}),s('budget','집행 예산',{ph:'4,500만원'}),
+  x('overview','추진 개요',{ph:''}),x('work','수행 내용',{ph:''}),x('outcome','성과',{ph:''}),x('lesson','이슈 및 교훈',{ph:''}),x('next','향후 계획',{ph:''})],ex:{}},
+{id:'edu',cat:'보고서',name:'교육결과보고서',desc:'교육·세미나 참석 결과를 보고해요.',fields:[...me,s('edu','교육명',{w:1,ph:'데이터 기반 마케팅 실무 과정'}),s('org','교육기관',{ph:'한국마케팅협회'}),s('hours','교육 시간',{ph:'16시간 (2일)'}),d('from','교육 시작'),d('to','교육 종료'),
+  x('content','주요 교육 내용',{ph:''}),x('apply','느낀 점 및 업무 적용 방안',{ph:''})],ex:{}},
+/* 회의·기획 */
+{id:'minutes',cat:'회의·기획',name:'회의록',desc:'논의 내용, 결정 사항, 실행 항목을 기록해요.',fields:[...me.slice(0,2),d('mdate','회의 일자',{today:1}),s('time','회의 시간',{ph:'14:00 ~ 15:00'}),s('place','장소',{ph:'본관 3층 회의실'}),s('chair','주관',{ph:'김민지'}),s('attendees','참석자',{w:1,ph:'마케팅팀 김민지, 이도윤 / 디자인팀 최유진'}),s('agenda','안건',{w:1,ph:'1월 캠페인 방향 확정'}),
+  x('content','논의 내용',{ph:'1. 전월 성과 공유\n2. 1월 캠페인 콘셉트 논의'}),x('decision','결정 사항',{ph:'콘셉트 B안으로 진행'}),
+  tb('act','실행 항목',[{k:'item',l:'실행 내용',w:5,ph:'B안 시안 제작'},{k:'owner',l:'담당자',w:2,ph:'최유진'},{k:'due',l:'기한',w:2,ph:'12/20'}],{rows:3,ex:[{item:'B안 시안 제작',owner:'최유진',due:'12/20'}]})],by:'author',ex:{time:'14:00 ~ 15:00',place:'본관 3층 회의실',chair:'김민지',attendees:'마케팅팀 김민지, 이도윤 / 디자인팀 최유진',agenda:'1월 캠페인 방향 확정',content:'1. 전월 성과 공유\n2. 1월 캠페인 콘셉트 논의',decision:'콘셉트 B안으로 진행'}},
+{id:'plan',cat:'회의·기획',name:'기획안',desc:'배경, 목적, 일정, 예산, 기대효과를 갖춘 기획안이에요.',fields:[...me,s('title','기획 제목',{w:1,ph:'1월 신년 고객 감사 이벤트'}),
+  x('bg','추진 배경',{}),x('goal','목적 및 목표',{}),x('detail','주요 내용',{}),
+  tb('sched','추진 일정',[{k:'step',l:'단계',w:3,ph:'기획 확정'},{k:'term',l:'기간',w:3,ph:'12/15 ~ 12/20'},{k:'owner',l:'담당',w:2,ph:'김민지'}],{rows:3}),
+  tb('budget','소요 예산',[{k:'item',l:'항목',w:4,ph:'경품 구매'},{k:'amt',l:'금액(원)',w:2,n:1,ph:'3000000'}],{rows:3,sum:'amt'}),x('effect','기대 효과',{})],ex:{}},
+{id:'coop',cat:'회의·기획',name:'업무협조전',desc:'타 부서에 업무 협조를 요청해요.',fields:[d('date','작성일',{today:1}),s('author','기안자',{auto:'name'}),s('to','수신 부서',{ph:'디자인팀'}),s('from','발신 부서',{auto:'dept'}),s('title','제목',{w:1,ph:'1월 캠페인 시안 제작 협조 요청'}),d('due','회신 기한'),s('contact','연락처',{ph:'내선 1234'}),
+  x('body','협조 요청 내용',{ph:'아래와 같이 업무 협조를 요청드리오니 검토 후 회신 부탁드립니다.'}),x('attach','첨부',{rows:2,ph:'캠페인 개요서 1부'})],closing:'위와 같이 협조를 요청합니다.',ex:{}},
+/* 결재·품의 */
+{id:'approve',cat:'결재·품의',name:'품의서',desc:'업무 추진이나 구매 전에 결재를 받는 기안 문서예요.',fields:[d('date','기안일',{today:1}),s('author','기안자',{auto:'name'}),s('dept','부서',{auto:'dept'}),s('no','문서번호',{ph:'마케팅-2026-045'}),s('title','제목',{w:1,ph:'광고 대행사 선정 품의'}),
+  x('body','품의 내용',{ph:''}),x('reason','사유 및 기대효과',{ph:''}),s('attach','첨부',{w:1,ph:'견적서 2부'})],closing:'위와 같이 품의하오니 검토 후 재가하여 주시기 바랍니다.',ex:{}},
+{id:'expense',cat:'결재·품의',name:'지출결의서',desc:'지출 내역과 합계를 자동 계산해요.',fields:[d('date','지출일',{today:1}),s('author','신청자',{auto:'name'}),s('dept','부서',{auto:'dept'}),sel('pay','결제 수단',['법인카드','계좌이체','현금','개인 선지급']),s('vendor','거래처',{ph:'(주)오피스프렌즈'}),s('purpose','지출 목적',{ph:'사무용품 구매'}),
+  tb('items','지출 내역',[{k:'item',l:'품목',w:4,ph:'A4 용지'},{k:'qty',l:'수량',w:1,n:1,ph:'10'},{k:'price',l:'단가',w:2,n:1,ph:'25000'},{k:'amt',l:'금액',w:2,n:1,calc:['qty','price']}],{rows:4,sum:'amt',ex:[{item:'A4 용지',qty:'10',price:'25000'},{item:'볼펜',qty:'30',price:'800'}]}),x('note','비고',{rows:2})],closing:'위와 같이 지출하고자 하오니 결재하여 주시기 바랍니다.',ex:{vendor:'(주)오피스프렌즈',purpose:'사무용품 구매'}},
+{id:'purchase',cat:'결재·품의',name:'구매요청서',desc:'필요한 물품의 구매를 요청해요.',fields:[d('date','요청일',{today:1}),s('author','요청자',{auto:'name'}),s('dept','요청 부서',{auto:'dept'}),d('need','희망 납기'),s('reason','구매 사유',{w:1,ph:'신규 입사자 장비 지급'}),
+  tb('items','구매 품목',[{k:'item',l:'품명',w:3,ph:'노트북'},{k:'spec',l:'규격',w:3,ph:'14인치, 16GB'},{k:'qty',l:'수량',w:1,n:1,ph:'2'},{k:'price',l:'예상 단가',w:2,n:1,ph:'1500000'},{k:'amt',l:'금액',w:2,n:1,calc:['qty','price']}],{rows:3,sum:'amt'}),x('note','비고',{rows:2})],ex:{}},
+/* 인사·근태 */
+{id:'leave',cat:'인사·근태',name:'휴가신청서',desc:'연차·반차·경조사 휴가를 신청해요.',fields:[d('date','신청일',{today:1}),s('author','성명',{auto:'name'}),s('dept','소속',{auto:'dept'}),s('pos','직위',{auto:'title'}),sel('type','휴가 종류',['연차','반차(오전)','반차(오후)','병가','경조사','공가','기타']),n('days','일수',{ph:'2',unit:'일'}),d('from','시작일'),d('to','종료일'),s('proxy','업무 대행자',{ph:'이도윤 과장'}),s('tel','비상 연락처',{ph:'010-0000-0000'}),x('reason','사유',{rows:3,ph:'개인 사유'})],closing:'위와 같이 휴가를 신청하오니 승인하여 주시기 바랍니다.',by:'author',ex:{days:'2',proxy:'이도윤 과장',tel:'010-0000-0000',reason:'개인 사유'}},
+{id:'overtime',cat:'인사·근태',name:'연장근무신청서',desc:'야간·휴일 연장근무를 사전 신청해요.',fields:[d('date','신청일',{today:1}),s('author','성명',{auto:'name'}),s('dept','소속',{auto:'dept'}),d('wdate','근무 예정일'),s('time','근무 시간',{ph:'18:00 ~ 22:00 (4시간)'}),sel('kind','구분',['연장','야간','휴일']),x('work','업무 내용',{rows:3,ph:'캠페인 오픈 전 최종 점검'}),x('reason','사유',{rows:3,ph:'오픈 일정 준수'})],closing:'위와 같이 연장근무를 신청합니다.',ex:{}},
+{id:'resign',cat:'인사·근태',name:'사직서',desc:'퇴직 의사를 정식으로 제출해요.',fields:[d('date','제출일',{today:1}),s('author','성명',{auto:'name'}),s('dept','소속',{auto:'dept'}),s('pos','직위',{auto:'title'}),d('join','입사일'),d('leave','퇴사 희망일'),x('reason','사직 사유',{rows:3,ph:'일신상의 사유'})],closing:'위와 같이 사직하고자 하오니 허락하여 주시기 바랍니다.',noAppr:true,by:'author',ex:{}},
+{id:'cert',cat:'인사·근태',name:'재직증명서',desc:'재직 사실을 증명해요.',fields:[d('date','발급일',{today:1}),s('name','성명',{auto:'name'}),s('birth','생년월일',{ph:'1990.01.01'}),s('addr','주소',{w:1,ph:'서울특별시 강남구 테헤란로 000'}),s('dept','소속',{auto:'dept'}),s('pos','직위',{auto:'title'}),d('join','입사일'),s('purpose','용도',{ph:'금융기관 제출용'}),s('submit','제출처',{ph:'○○은행'})],closing:'위 사람은 당사에 재직하고 있음을 증명합니다.',end:'stamp',noAppr:true,ex:{}},
+{id:'reason',cat:'인사·근태',name:'경위서',desc:'사건·지각 등의 경위와 재발 방지 대책을 적어요.',fields:[d('date','작성일',{today:1}),s('author','작성자',{auto:'name'}),s('dept','소속',{auto:'dept'}),s('pos','직위',{auto:'title'}),d('when','발생 일시'),s('where','발생 장소',{ph:''}),x('what','경위',{ph:''}),x('prevent','재발 방지 대책',{ph:''})],closing:'위와 같이 경위를 보고하며, 재발하지 않도록 유의하겠습니다.',ex:{}},
+/* 재무·영업 */
+{id:'settle',cat:'재무·영업',name:'비용정산서',desc:'사용한 비용을 일자별로 정산해요.',fields:[...me.slice(0,3),s('period','정산 기간',{ph:'2026.12.01 ~ 2026.12.15'}),s('reason','정산 사유',{w:1,ph:'12월 외근 교통비 및 식대'}),
+  tb('items','정산 내역',[{k:'day',l:'일자',w:2,ph:'12/03'},{k:'item',l:'항목',w:2,ph:'교통비'},{k:'desc',l:'내역',w:4,ph:'택시 (거래처 방문)'},{k:'amt',l:'금액(원)',w:2,n:1,ph:'18500'}],{rows:5,sum:'amt'}),x('note','비고',{rows:2,ph:'영수증 첨부'})],ex:{}},
+{id:'quote',cat:'재무·영업',name:'견적서',desc:'품목별 금액과 부가세를 자동 계산해요.',fields:[d('date','견적일',{today:1}),s('no','견적번호',{ph:'Q-2026-1215'}),s('to','수신',{ph:'(주)바다유통 귀하'}),s('valid','유효 기간',{ph:'견적일로부터 30일'}),s('author','담당자',{auto:'name'}),s('tel','연락처',{ph:'02-000-0000'}),s('title','견적명',{w:1,ph:'마케팅 대행 서비스'}),
+  tb('items','견적 내역',[{k:'item',l:'품명',w:3,ph:'SNS 광고 운영'},{k:'spec',l:'규격',w:2,ph:'월 단위'},{k:'qty',l:'수량',w:1,n:1,ph:'3'},{k:'price',l:'단가',w:2,n:1,ph:'1500000'},{k:'amt',l:'금액',w:2,n:1,calc:['qty','price']}],{rows:4,sum:'amt',vat:1}),x('note','특이사항',{rows:3,ph:'결제 조건: 계약 시 50%, 완료 후 50%'})],closing:'위와 같이 견적합니다.',end:'stamp',noAppr:true,ex:{}},
+{id:'invoice',cat:'재무·영업',name:'청구서',desc:'대금 청구 내역과 입금 계좌를 안내해요.',fields:[d('date','청구일',{today:1}),s('no','청구번호',{ph:'INV-2026-1215'}),s('to','수신',{ph:'(주)바다유통 귀하'}),d('due','지불 기한'),s('bank','입금 계좌',{w:1,ph:'○○은행 000-000-000000 (예금주: 회사명)'}),
+  tb('items','청구 내역',[{k:'item',l:'품명',w:3,ph:'12월 광고 운영비'},{k:'spec',l:'규격',w:2,ph:''},{k:'qty',l:'수량',w:1,n:1,ph:'1'},{k:'price',l:'단가',w:2,n:1,ph:'4500000'},{k:'amt',l:'금액',w:2,n:1,calc:['qty','price']}],{rows:4,sum:'amt',vat:1}),x('note','비고',{rows:2})],closing:'위와 같이 청구합니다.',end:'stamp',noAppr:true,ex:{}},
+/* 대외·일반 */
+{id:'letter',cat:'대외·일반',name:'공문',desc:'외부 기관·거래처에 보내는 공식 문서예요.',fields:[s('no','문서번호',{ph:'마케팅-2026-045'}),d('date','시행일자',{today:1}),s('to','수신',{ph:'(주)바다유통 대표이사'}),s('cc','참조',{ph:'영업팀장'}),s('title','제목',{w:1,ph:'2027년 연간 공급 계약 협의 요청'}),
+  x('body','본문',{ph:'1. 귀사의 무궁한 발전을 기원합니다.\n2. 아래와 같이 협의를 요청드리오니 회신 부탁드립니다.'}),s('attach','붙임',{w:1,ph:'계약 조건 초안 1부.'})],end:'stamp',endMark:'끝.',noAppr:true,ex:{}},
+{id:'handover',cat:'대외·일반',name:'인수인계서',desc:'업무 담당자 변경 시 인계 내용을 정리해요.',fields:[d('date','인계일',{today:1}),s('author','인계자',{auto:'name'}),s('to','인수자',{ph:'이도윤'}),s('dept','부서',{auto:'dept'}),s('reason','인계 사유',{w:1,ph:'부서 이동'}),
+  tb('items','인계 업무',[{k:'task',l:'업무',w:3,ph:'월간 리포트 발행'},{k:'now',l:'진행 현황',w:3,ph:'12월분 작성 중'},{k:'ref',l:'관련 자료',w:3,ph:'공유드라이브/리포트'},{k:'warn',l:'유의사항',w:3,ph:'매월 5일 마감'}],{rows:4}),x('etc','기타 전달사항',{rows:3})],closing:'위와 같이 업무를 인수인계합니다.',ex:{}},
+{id:'contract',cat:'대외·일반',name:'용역계약서',desc:'간단한 용역 계약의 기본 틀이에요. 참고용 양식으로 쓰고, 중요한 계약은 법률 검토를 받으세요.',note:'법률 문서는 계약 내용에 따라 효력이 달라질 수 있어요. 조항은 초안이니 사용 전에 법무 검토를 받으세요.',fields:[d('date','계약일',{today:1}),s('no','계약번호'),s('a','갑 (발주자)',{ph:'(주)바다유통'}),s('b','을 (수행자)',{auto:'company'}),s('title','계약명',{w:1,ph:'마케팅 대행 용역'}),s('term','계약 기간',{ph:'2027.01.01 ~ 2027.12.31'}),n('amt','계약 금액(원, VAT 별도)',{ph:'36000000'}),s('pay','대금 지급 조건',{w:1,ph:'매월 말일 청구, 익월 10일 지급'}),
+  x('scope','용역 범위',{ph:''}),x('clause','계약 조건',{rows:7,def:'제1조 (목적) 본 계약은 갑이 을에게 위탁한 용역의 수행에 관한 사항을 정함을 목적으로 한다.\n제2조 (비밀유지) 양 당사자는 계약 수행 중 알게 된 상대방의 비밀을 제3자에게 누설하지 않는다.\n제3조 (해지) 일방이 계약을 위반하고 상당한 기간을 정해 시정을 요구받고도 시정하지 않으면 상대방은 계약을 해지할 수 있다.\n제4조 (분쟁 해결) 본 계약과 관련한 분쟁은 상호 협의로 해결하며, 협의되지 않으면 관할 법원에 소를 제기한다.'})],closing:'위 계약을 증명하기 위하여 계약서 2부를 작성하고 갑과 을이 서명 날인한 후 각 1부씩 보관한다.',end:'stamp',noAppr:true,ex:{}},
+{id:'notice',cat:'대외·일반',name:'사내공지문',desc:'전 직원에게 알리는 공지 문서예요.',fields:[d('date','공지일',{today:1}),s('author','발신',{auto:'dept'}),s('target','대상',{ph:'전 직원'}),d('eff','시행일'),s('title','제목',{w:1,ph:'연말 사무실 휴무 안내'}),x('body','내용',{rows:6,ph:'12월 31일(목)은 전사 휴무입니다.'}),s('contact','문의',{ph:'경영지원팀 내선 100'})],noAppr:true,ex:{}}
+];
+const CATS=[...new Set(DOCS.map(x=>x.cat))];
+const byId=Object.fromEntries(DOCS.map(x=>[x.id,x]));
+
+/* ---------- 상태 ---------- */
+let S=Object.assign({company:'',dept:'',name:'',title:'',ceo:'',appr:true},store.get('df-settings')||{});
+let cur=null,vals={},aiApi=null;
+const AUTO={name:'name',dept:'dept',title:'title',company:'company'};
+
+function blankRow(f){return Object.fromEntries(f.cols.map(c=>[c.k,'']))}
+function blankVals(doc){
+  const v={};
+  for(const f of doc.fields){
+    if(f.t==='tbl')v[f.k]=Array.from({length:f.rows},()=>blankRow(f));
+    else if(f.t==='d')v[f.k]=f.today?todayStr():'';
+    else if(f.t==='sel')v[f.k]=f.opts[0];
+    else v[f.k]=f.def||'';
+    if(f.auto)v[f.k]=S[AUTO[f.auto]]||'';
+  }
+  return v;
+}
+function openDoc(id,useDraft=true){
+  cur=byId[id];
+  const draft=useDraft&&store.get('df-draft-'+id);
+  vals=draft?Object.assign(blankVals(cur),draft):blankVals(cur);
+  if(!draft&&!openDoc.first){openDoc.first=true;fillExample(true)}
+  renderList();renderForm();renderPreview();setStatus('');
+}
+function saveDraft(){store.set('df-draft-'+cur.id,vals)}
+
+/* ---------- 목록 ---------- */
+function renderList(){
+  const q=$('#q').value.trim();const box=$('#docList');box.textContent='';
+  for(const c of CATS){
+    const items=DOCS.filter(x=>x.cat===c&&(!q||x.name.includes(q)||x.desc.includes(q)));
+    if(!items.length)continue;
+    box.append(el('div',{class:'cat',text:c}));
+    for(const it of items)box.append(el('button',{class:'doc-btn','aria-current':String(cur&&cur.id===it.id),text:it.name,onclick:()=>{openDoc(it.id);$('#shell').dataset.view='form';syncTabs()}}));
+  }
+  if(!box.children.length)box.append(el('p',{class:'desc',text:'검색 결과가 없어요.'}));
+}
+
+/* ---------- 폼 ---------- */
+function renderForm(){
+  $('#docName').textContent=cur.name;$('#docDesc').textContent=cur.desc;
+  const nt=$('#docNote');nt.hidden=!cur.note;nt.textContent=cur.note||'';
+  const body=$('#formBody');body.textContent='';
+  let grid=null;
+  for(const f of cur.fields){
+    if(f.t==='s'||f.t==='d'||f.t==='n'||f.t==='sel'){
+      if(!grid){grid=el('div',{class:'grid'});body.append(grid)}
+      const id='f_'+f.k;let inp;
+      if(f.t==='sel'){inp=el('select',{id},f.opts.map(o=>el('option',{value:o,text:o})));inp.value=vals[f.k]}
+      else{inp=el('input',{id,type:f.t==='d'?'date':(f.t==='n'?'number':'text'),placeholder:f.ph||'',inputmode:f.t==='n'?'numeric':null});inp.value=vals[f.k]||''}
+      inp.addEventListener('input',()=>{vals[f.k]=inp.value;changed()});
+      grid.append(el('div',{class:'fld'+(f.w?' wide':'')},[el('label',{for:id,text:f.l+(f.unit?` (${f.unit})`:'')}),inp]));
+    }else{
+      grid=null;
+      if(f.t==='t'){
+        const id='f_'+f.k;
+        const ta=el('textarea',{id,rows:f.rows||5,placeholder:f.ph||''});ta.value=vals[f.k]||'';
+        ta.addEventListener('input',()=>{vals[f.k]=ta.value;changed()});
+        const ai=el('button',{class:'mini',type:'button',text:'AI로 다듬기',hidden:!aiApi,'data-ai':'1',onclick:ev=>polish(f,ta,ev.currentTarget)});
+        body.append(el('div',{class:'fld',style:'margin-top:14px'},[el('label',{for:id},[el('span',{text:f.l}),ai]),ta]));
+      }else if(f.t==='tbl'){
+        body.append(tableEditor(f));
+      }
+    }
+  }
+}
+function rowAmt(row,c){return c.calc?c.calc.reduce((a,k)=>a*(parseFloat(row[k])||0),1):(parseFloat(row[c.k])||0)}
+function calcText(row,c){
+  if(c.calc){return c.calc.some(k=>row[k]!==''&&row[k]!=null)?won(rowAmt(row,c)):''}
+  return row[c.k]===''||row[c.k]==null?'':(c.n&&!isNaN(parseFloat(row[c.k]))?won(parseFloat(row[c.k])):row[c.k]);
+}
+function tableEditor(f){
+  const wrap=el('div',{class:'fld',style:'margin-top:14px'});
+  wrap.append(el('div',{class:'lbl'},[el('span',{text:f.l}),el('button',{class:'mini',type:'button',text:'+ 행 추가',onclick:()=>{vals[f.k].push(blankRow(f));renderForm();changed()}})]));
+  const t=el('table',{class:'ed'});
+  t.append(el('thead',{},el('tr',{},[...f.cols.map(c=>el('th',{text:c.l,style:`width:${c.w*12}%`})),el('th',{class:'x'})])));
+  const tbody=el('tbody');
+  vals[f.k].forEach((row,i)=>{
+    const tr=el('tr');
+    for(const c of f.cols){
+      if(c.calc){const sp=el('span',{class:'calc',text:calcText(row,c)});sp.dataset.calc=c.k;tr.append(el('td',{},sp))}
+      else{
+        const inp=el('input',{type:'text',placeholder:i===0?(c.ph||''):'',inputmode:c.n?'numeric':null,'aria-label':`${f.l} ${i+1}행 ${c.l}`});inp.value=row[c.k]||'';
+        inp.addEventListener('input',()=>{row[c.k]=inp.value;
+          tr.querySelectorAll('[data-calc]').forEach(sp=>{const cc=f.cols.find(z=>z.k===sp.dataset.calc);sp.textContent=calcText(row,cc)});changed()});
+        tr.append(el('td',{},inp));
+      }
+    }
+    tr.append(el('td',{class:'x'},el('button',{class:'mini',type:'button',title:'행 삭제','aria-label':`${i+1}행 삭제`,text:'✕',onclick:()=>{if(vals[f.k].length>1){vals[f.k].splice(i,1);renderForm();changed()}}})));
+    tbody.append(tr);
+  });
+  t.append(tbody);wrap.append(el('div',{class:'tbl-wrap'},t));
+  return wrap;
+}
+let ptimer;function changed(){saveDraft();clearTimeout(ptimer);ptimer=setTimeout(renderPreview,80)}
+
+/* ---------- 문서 모델 ---------- */
+function tblBlock(f,rows){
+  const used=rows.filter(r=>f.cols.some(c=>r[c.k]!==''&&r[c.k]!=null));
+  const shown=used.length?used:rows.slice(0,Math.min(2,rows.length));
+  const out={t:'tbl',cols:f.cols.map(c=>({l:c.l,w:c.w,n:!!c.n})),rows:shown.map(r=>f.cols.map(c=>calcText(r,c))),foot:[]};
+  if(f.sum){
+    const sc=f.cols.find(c=>c.k===f.sum);const tot=used.reduce((a,r)=>a+rowAmt(r,sc),0);
+    if(f.vat){const vat=Math.round(tot*0.1);out.foot=[['공급가액',won(tot)],['부가세(10%)',won(vat)],['합계',won(tot+vat)]]}
+    else out.foot=[['합계',won(tot)]];
+  }
+  return out;
+}
+function build(doc,v){
+  const B=[{t:'title',text:doc.name}];
+  if(S.appr&&!doc.noAppr)B.push({t:'appr',labels:['담당','팀장','임원']});
+  let grp=[];
+  const val=f=>f.t==='d'?fmtDate(v[f.k]):(String(v[f.k]??'')+(f.unit&&v[f.k]?f.unit:''));
+  const flush=()=>{
+    if(!grp.length)return;const rows=[];
+    for(let i=0;i<grp.length;i++){
+      const f=grp[i],g=grp[i+1];
+      if(!f.w&&g&&!g.w){rows.push([[f.l,val(f)],[g.l,val(g)]]);i++}
+      else rows.push([[f.l,val(f),true]]);
+    }
+    B.push({t:'kv',rows});grp=[];
+  };
+  for(const f of doc.fields){
+    if(f.t==='t'){flush();B.push({t:'h',text:f.l},{t:'p',text:v[f.k]||''})}
+    else if(f.t==='tbl'){flush();B.push({t:'h',text:f.l},tblBlock(f,v[f.k]||[]))}
+    else grp.push(f);
+  }
+  flush();
+  if(doc.closing)B.push({t:'center',text:doc.closing});
+  if(doc.endMark)B.push({t:'right',lines:[doc.endMark]});
+  const date=fmtDate(v.date||todayStr());
+  if(doc.end==='stamp'){
+    B.push({t:'center',text:date},{t:'center',text:S.company||'(회사명)',big:true},{t:'center',text:'대표이사 '+(S.ceo||'')+'  (직인)'});
+  }else{
+    const by=v[doc.by||'author']||v.name||'';
+    B.push({t:'right',lines:[date,(v.dept?v.dept+'  ':'')+'작성자: '+by+'  (인)']});
+  }
+  return B;
+}
+
+/* ---------- 미리보기(HTML) ---------- */
+function renderBlocks(B){
+  const sheet=el('div',{class:'sheet'});const body=el('div',{class:'body'});sheet.append(body);
+  for(const b of B){
+    let e;
+    if(b.t==='title')e=el('div',{class:'blk b-title',text:b.text});
+    else if(b.t==='appr'){const t=el('table',{},[el('tr',{},b.labels.map(l=>el('th',{text:l}))),el('tr',{},b.labels.map(()=>el('td')))]);e=el('div',{class:'blk b-appr'},t)}
+    else if(b.t==='kv'){const t=el('table',{class:'kv'});for(const r of b.rows){const tr=el('tr');for(const[l,v,wide]of r){tr.append(el('th',{text:l}));tr.append(el('td',{text:v,colspan:wide?3:null}))}t.append(tr)}e=el('div',{class:'blk'},t)}
+    else if(b.t==='h')e=el('div',{class:'blk b-h',text:b.text,style:'margin-bottom:8px'});
+    else if(b.t==='p')e=el('div',{class:'blk b-p',text:b.text||' '});
+    else if(b.t==='tbl'){
+      const tw=b.cols.reduce((a,c)=>a+c.w,0);const t=el('table',{class:'dt'});
+      t.append(el('tr',{},b.cols.map(c=>el('th',{text:c.l,style:`width:${(c.w/tw*100).toFixed(1)}%`}))));
+      for(const r of b.rows)t.append(el('tr',{},r.map((v,i)=>el('td',{text:v||' ',class:b.cols[i].n?'n':''}))));
+      for(const[l,v]of b.foot)t.append(el('tr',{class:'foot'},[el('td',{class:'fl',colspan:b.cols.length-1,text:l}),el('td',{class:'n',text:v})]));
+      e=el('div',{class:'blk'},t);
+    }
+    else if(b.t==='center')e=el('div',{class:'blk b-center'+(b.big?' big':''),text:b.text});
+    else if(b.t==='right')e=el('div',{class:'blk b-right',text:b.lines.join('\n')});
+    body.append(e);
+  }
+  return sheet;
+}
+function renderPreview(){
+  const host=$('#pvHost');host.textContent='';
+  const sheet=renderBlocks(build(cur,vals));host.append(sheet);fitPreview();
+}
+function fitPreview(){
+  const wrap=$('#pvWrap'),sheet=$('#pvHost .sheet');if(!sheet)return;
+  const w=wrap.clientWidth||794;const sc=Math.min(1,w/794);
+  sheet.style.transform=`scale(${sc})`;wrap.style.height=(sheet.offsetHeight*sc)+'px';
+  const pages=Math.max(1,Math.ceil(sheet.offsetHeight/1123));$('#pvPages').textContent=`약 ${pages}쪽`;
+}
+new ResizeObserver(fitPreview).observe($('#pvWrap'));
+
+/* ---------- Word ---------- */
+async function makeDocx(B){
+  const D=docx,FONT={ascii:'Malgun Gothic',hAnsi:'Malgun Gothic',eastAsia:'맑은 고딕',cs:'Malgun Gothic'};
+  const TW=9638,SH={type:D.ShadingType.CLEAR,fill:'EEF2F6',color:'auto'};
+  const run=(t,o={})=>new D.TextRun({text:t,font:FONT,size:21,...o});
+  const paras=(txt,o={})=>String(txt||'').split('\n').map(l=>new D.Paragraph({alignment:o.align,spacing:{line:340},children:l?[run(l,o.run||{})]:[]}));
+  const cell=(txt,o={})=>new D.TableCell({
+    children:paras(txt,{align:o.align||D.AlignmentType.LEFT,run:o.run}),width:{size:o.w,type:D.WidthType.DXA},columnSpan:o.span,
+    shading:o.shade?SH:undefined,verticalAlign:D.VerticalAlign.CENTER,margins:{top:70,bottom:70,left:110,right:110}});
+  const out=[];
+  for(const b of B){
+    if(b.t==='title')out.push(new D.Paragraph({alignment:D.AlignmentType.CENTER,spacing:{before:120,after:360},children:[run(b.text.split('').join(' '),{bold:true,size:40})]}));
+    else if(b.t==='appr'){
+      const cw=1000;
+      out.push(new D.Table({alignment:D.AlignmentType.RIGHT,width:{size:cw*b.labels.length,type:D.WidthType.DXA},columnWidths:b.labels.map(()=>cw),rows:[
+        new D.TableRow({children:b.labels.map(l=>cell(l,{w:cw,shade:1,align:D.AlignmentType.CENTER,run:{size:18}}))}),
+        new D.TableRow({height:{value:760,rule:D.HeightRule.ATLEAST},children:b.labels.map(()=>cell('',{w:cw}))})]}));
+      out.push(new D.Paragraph({spacing:{after:120},children:[]}));
+    }
+    else if(b.t==='kv'){
+      const rows=b.rows.map(r=>new D.TableRow({children:r.flatMap(([l,v,wide])=>[cell(l,{w:1500,shade:1,align:D.AlignmentType.CENTER}),cell(v,{w:wide?TW-1500:(TW-3000)/2,span:wide?3:undefined})])}));
+      out.push(new D.Table({width:{size:TW,type:D.WidthType.DXA},columnWidths:[1500,(TW-3000)/2,1500,(TW-3000)/2],rows}));
+      out.push(new D.Paragraph({spacing:{after:80},children:[]}));
+    }
+    else if(b.t==='h')out.push(new D.Paragraph({shading:SH,spacing:{before:260,after:100},children:[run('  '+b.text,{bold:true,size:23})]}));
+    else if(b.t==='p')out.push(...paras(b.text));
+    else if(b.t==='tbl'){
+      const tw=b.cols.reduce((a,c)=>a+c.w,0);const ws=b.cols.map(c=>Math.floor(c.w/tw*TW));
+      const rows=[new D.TableRow({tableHeader:true,children:b.cols.map((c,i)=>cell(c.l,{w:ws[i],shade:1,align:D.AlignmentType.CENTER}))})];
+      for(const r of b.rows)rows.push(new D.TableRow({children:r.map((v,i)=>cell(v,{w:ws[i],align:b.cols[i].n?D.AlignmentType.RIGHT:D.AlignmentType.LEFT}))}));
+      for(const[l,v]of b.foot){const last=ws[ws.length-1];rows.push(new D.TableRow({children:[cell(l,{w:TW-last,span:b.cols.length-1,align:D.AlignmentType.RIGHT,shade:1,run:{bold:true}}),cell(v,{w:last,align:D.AlignmentType.RIGHT,run:{bold:true}})]}))}
+      out.push(new D.Table({width:{size:TW,type:D.WidthType.DXA},columnWidths:ws,rows}));
+      out.push(new D.Paragraph({spacing:{after:80},children:[]}));
+    }
+    else if(b.t==='center')out.push(new D.Paragraph({alignment:D.AlignmentType.CENTER,spacing:{before:400,after:100},children:[run(b.text,b.big?{bold:true,size:36}:{size:24})]}));
+    else if(b.t==='right')out.push(...b.lines.map((l,i)=>new D.Paragraph({alignment:D.AlignmentType.RIGHT,spacing:{before:i===0?400:0,line:400},children:[run(l,{size:22})]})));
+  }
+  const doc=new D.Document({creator:'문서 자동 작성기',title:cur.name,styles:{default:{document:{run:{font:FONT,size:21}}}},
+    sections:[{properties:{page:{size:{width:11906,height:16838},margin:{top:1134,bottom:1134,left:1134,right:1134}}},children:out}]});
+  return D.Packer.toBlob(doc);
+}
+
+/* ---------- PDF ---------- */
+async function makePdf(B){
+  await (document.fonts&&document.fonts.ready);
+  const host=el('div',{style:'position:fixed;left:-10000px;top:0'});const sheet=renderBlocks(B);
+  sheet.style.cssText='padding:0;box-shadow:none;min-height:0;width:674px;transform:none';host.append(sheet);document.body.append(host);
+  try{
+    const body=sheet.querySelector('.body');
+    const kids=[...body.children];const total=body.scrollHeight;
+    const tops=kids.map(k=>k.offsetTop);
+    const cvs=await html2canvas(body,{scale:2,backgroundColor:'#ffffff',logging:false});
+    const PH=1123,PW=794,M=56,USE=PH-2*M,SC=cvs.width/674;
+    const pages=[];let start=0;
+    kids.forEach((k,i)=>{
+      const top=tops[i],end=i+1<kids.length?tops[i+1]:total;
+      if(end-top>USE){
+        if(top>start)pages.push([start,top]);
+        for(let y=top;y<end;y+=USE)pages.push([y,Math.min(end,y+USE)]);
+        start=end;
+      }else if(end-start>USE){pages.push([start,top]);start=top}
+    });
+    if(total>start)pages.push([start,total]);
+    const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true});
+    pages.forEach((p,i)=>{
+      const h=p[1]-p[0];const c=document.createElement('canvas');c.width=PW*SC;c.height=PH*SC;
+      const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+      g.drawImage(cvs,0,p[0]*SC,cvs.width,h*SC,60*SC,M*SC,cvs.width,h*SC);
+      if(i)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',0.93),'JPEG',0,0,210,297);
+    });
+    return pdf.output('blob');
+  }finally{host.remove()}
+}
+
+/* ---------- 저장 / 복사 ---------- */
+function setStatus(msg,err){const e=$('#status');e.textContent=msg;e.className='status'+(err?' err':'')}
+function fname(ext){const a=vals.author||vals.name||S.name||'';return `${cur.name}_${todayStr().replace(/-/g,'')}${a?'_'+a:''}.${ext}`.replace(/[\\/:*?"<>|]/g,'')}
+async function saveFile(kind,btn){
+  btn.disabled=true;setStatus(kind==='pdf'?'PDF를 만드는 중이에요…':'Word 파일을 만드는 중이에요…');
+  try{
+    const B=build(cur,vals);
+    const blob=kind==='pdf'?await makePdf(B):await makeDocx(B);
+    const dl=window.claude&&claude.use?await claude.use('downloads'):null;
+    if(!dl){setStatus('이 화면에서는 파일 저장을 쓸 수 없어요. claude.ai에서 링크를 열어 주세요. 우선 \'내용 복사\'로 옮길 수 있어요.',true);return}
+    await dl.save({filename:fname(kind==='pdf'?'pdf':'docx'),data:blob});
+    setStatus('저장했어요.');
+  }catch(e){
+    if(e&&e.code==='declined')setStatus('저장을 취소했어요.');
+    else setStatus('저장하지 못했어요. '+(e&&e.message?e.message:'다시 시도해 주세요.'),true);
+  }finally{btn.disabled=false}
+}
+function toText(B){
+  const L=[];
+  for(const b of B){
+    if(b.t==='title')L.push('['+b.text+']','');
+    else if(b.t==='kv')b.rows.forEach(r=>L.push(r.map(([l,v])=>`${l}: ${v}`).join('   ')));
+    else if(b.t==='h')L.push('','■ '+b.text);
+    else if(b.t==='p')L.push(b.text);
+    else if(b.t==='tbl'){L.push(b.cols.map(c=>c.l).join(' | '));b.rows.forEach(r=>L.push(r.join(' | ')));b.foot.forEach(([l,v])=>L.push(`${l}: ${v}`))}
+    else if(b.t==='center')L.push('',b.text);
+    else if(b.t==='right')L.push('',...b.lines);
+  }
+  return L.join('\n');
+}
+async function copyText(){
+  const t=toText(build(cur,vals));
+  try{await navigator.clipboard.writeText(t);setStatus('내용을 복사했어요.')}
+  catch(e){const ta=el('textarea',{style:'position:fixed;left:-9999px'});ta.value=t;document.body.append(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();setStatus(ok?'내용을 복사했어요.':'복사하지 못했어요. 미리보기에서 직접 선택해 주세요.',!ok)}
+}
+
+/* ---------- 예시 / 비우기 ---------- */
+function fillExample(silent){
+  const doc=cur;
+  for(const f of doc.fields){
+    if(f.t==='tbl'){
+      const ex=f.ex||[Object.fromEntries(f.cols.filter(c=>c.ph).map(c=>[c.k,c.ph]))];const rows=Array.from({length:Math.max(f.rows,ex.length)},(_,i)=>Object.assign(blankRow(f),ex[i]||{}));
+      vals[f.k]=rows;
+    }else if(f.t==='t'||f.t==='s'||f.t==='n'){
+      if(f.auto)continue;
+      const e=(doc.ex&&doc.ex[f.k])||f.ph;if(e&&!vals[f.k])vals[f.k]=String(e);
+    }
+  }
+  if(!silent){renderForm();renderPreview();saveDraft();setStatus('예시를 채웠어요. 내용을 바꿔서 쓰세요.')}
+}
+
+/* ---------- AI ---------- */
+function describeFields(doc){
+  return doc.fields.filter(f=>!f.auto).map(f=>{
+    if(f.t==='tbl')return `- ${f.k} (표, 배열): ${f.l}. 각 행은 {${f.cols.filter(c=>!c.calc).map(c=>`"${c.k}":"${c.l}"`).join(', ')}}`;
+    if(f.t==='d')return `- ${f.k} (날짜 YYYY-MM-DD): ${f.l}`;
+    if(f.t==='sel')return `- ${f.k} (선택: ${f.opts.join(' / ')}): ${f.l}`;
+    return `- ${f.k} (${f.t==='t'?'여러 줄 글':'짧은 글'}): ${f.l}`;
+  }).join('\n');
+}
+async function aiDraft(){
+  const brief=$('#aiBrief').value.trim();if(!brief){setStatus('먼저 핵심 내용을 한두 줄 적어 주세요.',true);return}
+  const btn=$('#aiDraft');btn.disabled=true;setStatus('AI가 초안을 쓰는 중이에요…');
+  try{
+    const prompt=`당신은 한국 회사의 문서 작성 도우미입니다. 아래 메모로 "${cur.name}"의 항목을 채우세요.
+규칙: 한국어 업무 문서 어투(간결한 개조식 또는 합니다체). 메모에 없는 구체적 수치·이름·날짜는 지어내지 말고 빈 문자열로 둡니다. 여러 줄 글은 줄바꿈(\\n)으로 항목을 나눕니다. 오늘은 ${todayStr()}입니다.
+출력: 아래 키만 가진 JSON 객체 하나. 다른 설명 금지.
+항목:
+${describeFields(cur)}
+
+메모:
+${brief}`;
+    const r=await aiApi.json(prompt);
+    for(const f of cur.fields){
+      if(f.auto||!(f.k in r))continue;const val=r[f.k];
+      if(f.t==='tbl'&&Array.isArray(val)){vals[f.k]=val.slice(0,20).map(row=>Object.assign(blankRow(f),Object.fromEntries(f.cols.filter(c=>!c.calc).map(c=>[c.k,row&&row[c.k]!=null?String(row[c.k]):'']))));if(!vals[f.k].length)vals[f.k]=[blankRow(f)]}
+      else if(f.t==='sel'){if(f.opts.includes(val))vals[f.k]=val}
+      else if(f.t==='d'){if(/^\d{4}-\d{2}-\d{2}$/.test(val))vals[f.k]=val}
+      else if(typeof val==='string'||typeof val==='number')vals[f.k]=String(val);
+    }
+    renderForm();renderPreview();saveDraft();setStatus('초안을 채웠어요. 내용을 확인하고 고쳐 주세요.');
+  }catch(e){setStatus(e&&e.code==='not_granted'?'AI 사용이 허용되지 않았어요.':'AI 초안을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.',true)}
+  finally{btn.disabled=false}
+}
+async function polish(f,ta,btn){
+  const t=ta.value.trim();if(!t){setStatus('다듬을 내용을 먼저 적어 주세요.',true);return}
+  btn.disabled=true;const old=btn.textContent;btn.textContent='다듬는 중…';
+  try{
+    const r=await aiApi(`다음은 회사 문서 "${cur.name}"의 "${f.l}" 항목 내용입니다. 의미와 사실은 그대로 두고, 오탈자를 고치고 업무 문서에 맞게 간결하고 정중하게 다듬어 주세요. 새로운 사실은 추가하지 마세요. 줄바꿈 구조는 유지하고 결과 본문만 출력하세요.\n\n${t}`);
+    const out=(r.text||'').trim();if(out){ta.value=out;vals[f.k]=out;changed();setStatus('문장을 다듬었어요.')}
+  }catch(e){setStatus('AI로 다듬지 못했어요. 잠시 뒤 다시 시도해 주세요.',true)}
+  finally{btn.disabled=false;btn.textContent=old}
+}
+
+/* ---------- 설정 / 이벤트 ---------- */
+const sMap={s_company:'company',s_dept:'dept',s_name:'name',s_title:'title',s_ceo:'ceo'};
+for(const[id,k]of Object.entries(sMap)){const i=$('#'+id);i.value=S[k]||'';i.addEventListener('input',()=>{S[k]=i.value;store.set('df-settings',S);applyAuto();renderPreview()})}
+$('#s_appr').checked=!!S.appr;$('#s_appr').addEventListener('change',e=>{S.appr=e.target.checked;store.set('df-settings',S);renderPreview()});
+function applyAuto(){
+  let touched=false;
+  for(const f of cur.fields)if(f.auto&&!vals[f.k]&&S[AUTO[f.auto]]){vals[f.k]=S[AUTO[f.auto]];touched=true}
+  if(touched){renderForm();saveDraft()}
+}
+$('#q').addEventListener('input',renderList);
+$('#dlDocx').addEventListener('click',e=>saveFile('docx',e.currentTarget));
+$('#dlPdf').addEventListener('click',e=>saveFile('pdf',e.currentTarget));
+$('#copyTxt').addEventListener('click',copyText);
+$('#fillEx').addEventListener('click',()=>fillExample(false));
+$('#reset').addEventListener('click',()=>{vals=blankVals(cur);renderForm();renderPreview();saveDraft();setStatus('양식을 비웠어요.')});
+$('#aiDraft').addEventListener('click',aiDraft);
+function syncTabs(){const v=$('#shell').dataset.view;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)))}
+document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>{$('#shell').dataset.view=b.dataset.v;syncTabs();fitPreview()}));
+document.addEventListener('click',e=>{const m=$('#meBox');if(m.open&&!m.contains(e.target))m.open=false});
+
+/* 시작 */
+openDoc('daily');
+if(window.claude&&claude.use){
+  claude.use('sample').then(api=>{if(!api)return;aiApi=api;$('#aiBox').hidden=false;document.querySelectorAll('[data-ai]').forEach(b=>b.hidden=false)}).catch(()=>{});
+}
+</script>
+</body>
+</html>

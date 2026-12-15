@@ -39,6 +39,25 @@ button:disabled{opacity:.5;cursor:wait}
 .ri{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-top:6px;font-size:13px}.ri span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ri button{padding:2px 8px}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:9px;font-size:13px;display:none;z-index:9}
 @media print{header,.noprint,.panel.form{display:none!important}.layout{display:block}.panel{border:0;padding:0}body{background:#fff}main{padding:0}}
+
+.type.deck{border-color:#c7d2fe}
+.sw{margin-bottom:18px}
+.slide{container-type:inline-size;aspect-ratio:16/9;background:#fff;border:1px solid var(--line);border-radius:10px;padding:5cqw 6cqw;position:relative;overflow:hidden;font-family:"Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;white-space:normal}
+.slide::before{content:"";position:absolute;left:0;top:0;bottom:0;width:1.6cqw;background:var(--pri)}
+.slide h3{font-size:3.4cqw;margin:0 0 3cqw;line-height:1.25}
+.slide ul{margin:0;padding-left:3cqw}.slide li{font-size:2.35cqw;line-height:1.5;margin-bottom:1.2cqw}
+.slide.cover{background:#1e2a5a;color:#fff;display:flex;flex-direction:column;justify-content:center}
+.slide.cover::before{background:#ffd43b}
+.slide.cover h3{font-size:6cqw;margin-bottom:2cqw}.slide.cover .sub{font-size:3cqw;margin:0 0 4cqw;opacity:.9}.slide.cover .meta{font-size:2cqw;opacity:.75;margin:0}
+.notes{font-family:inherit;font-size:12.5px;line-height:1.6;color:#4b5563;background:#f8fafc;border:1px dashed var(--line);border-radius:8px;padding:8px 10px;margin-top:6px;white-space:pre-wrap}
+.warn{color:#b45309}
+@media print{
+ .deckprint .sw{break-after:page;page-break-after:always;margin:0}
+ .deckprint .slide{width:13.333in;height:7.5in;aspect-ratio:auto;border:0;border-radius:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .deckprint .notes{display:none}
+ .deckprint .sw:last-child{break-after:auto;page-break-after:auto}
+ .deckprint #out{min-height:0}
+}
 </style>
 </head>
 <body>
@@ -46,8 +65,10 @@ button:disabled{opacity:.5;cursor:wait}
 <span style="flex:1"></span><button id="home" class="noprint" style="display:none">← 양식 다시 고르기</button></header>
 <main>
  <section id="pick">
-  <h2 style="margin-top:0">어떤 문서를 만들까요?</h2>
+  <h2 style="margin-top:0">📄 어떤 문서를 만들까요?</h2>
   <div class="grid" id="types"></div>
+  <h2>🎤 발표·IR 자료 <small class="hint">(PPTX 다운로드·PDF 저장)</small></h2>
+  <div class="grid" id="decks"></div>
  </section>
  <section id="work" style="display:none">
   <div class="layout">
@@ -63,6 +84,7 @@ button:disabled{opacity:.5;cursor:wait}
        <textarea id="rp" placeholder="공고문, 기존 사업계획서, 보도자료, 기사 등을 붙여넣으세요"></textarea>
        <div class="bar" style="margin:8px 0 0"><input id="rn" placeholder="자료 이름(선택)" style="flex:1"><button id="ra">자료 추가</button></div>
        <div id="rl"></div>
+       <div id="impbox" style="display:none"><label>이미 작성한 문서를 참고자료로 가져오기</label><div class="bar" style="margin:0"><select id="imp" style="flex:1"></select><button id="impb">가져오기</button></div></div>
        <button id="auto" class="pri" style="margin-top:10px;width:100%">참고자료로 빈 입력칸 자동 채우기 (AI)</button>
        <div class="hint" id="rh">AI 작성 시 참고자료 중 섹션과 관련 높은 부분이 자동으로 반영돼요. 파일은 내 브라우저에만 저장돼요.</div>
      </div>
@@ -78,7 +100,7 @@ button:disabled{opacity:.5;cursor:wait}
      </div>
      <div class="hint noprint" id="aihint"></div>
      <div class="bar noprint" style="margin-top:10px">
-       <button id="print">PDF 저장/인쇄</button><button id="word">Word(.doc)</button><button id="md">텍스트(.txt)</button><button id="copy">복사</button>
+       <button id="pptx" class="pri" style="display:none">PPTX 다운로드</button><button id="print">PDF 저장/인쇄</button><button id="word">Word(.doc)</button><button id="md">텍스트(.txt)</button><button id="copy">복사</button>
      </div>
      <div id="out" contenteditable="true" spellcheck="false"><span class="hint">왼쪽에 내용을 입력하고 ‘문서 생성’을 누르세요. 생성 후 이 영역에서 바로 수정할 수 있어요.</span></div>
    </div>

@@ -6,7 +6,7 @@ module.exports = async (req, res) => {
   if (!key) return res.status(503).json({ error: 'AI 키가 설정되지 않았어요. 템플릿 모드를 사용해 주세요.' });
   let b = req.body;
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = {}; } }
-  const { docLabel, title, guide, inputs, context, tone, refs, mode, fields } = b || {};
+  const { docLabel, title, guide, inputs, context, tone, refs, mode, fields, qa } = b || {};
   const refText = Array.isArray(refs) && refs.length ? refs.slice(0, 8).map(r => String(r).slice(0, 1200)).join('\n\n') : '';
   const call = async (system, content, max) => {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
@@ -18,6 +18,20 @@ module.exports = async (req, res) => {
     if (!r.ok) throw new Error((j.error && j.error.message) || 'AI 호출 실패');
     return (j.content || []).map(c => c.text || '').join('').trim();
   };
+  if (mode === 'slide') {
+    if (!title) return res.status(400).json({ error: '잘못된 요청이에요.' });
+    try {
+      const sysS = '당신은 한국어 발표 자료(IR 피칭·발표평가) 전문가입니다. 입력된 정보에 없는 수치·사실·기관명·고객사는 절대 지어내지 말고, 부족한 곳은 [확인 필요: 무엇]으로 표시하세요. 반드시 JSON 객체 하나만 출력하세요: {"bullets":["..."],"notes":"..."}';
+      const ask = qa
+        ? 'bullets: 평가위원/투자자가 물을 만한 예상 질문 5개("Q. ..." 형식, 문서 전반 정보와 약점 기반). notes: 질문별 답변 가이드를 한 줄씩("1) ..."). 근거가 없는 답변은 [확인 필요]로 표시.'
+        : 'bullets: 슬라이드에 들어갈 핵심 문장 3~5개. 각 45자 안팎의 짧은 한 줄, 핵심 수치 포함, 명사형 또는 간결체. notes: 발표자가 그대로 읽을 구어체 발표 멘트 3~5문장(약 40~60초).';
+      const out = await call(sysS, `발표 자료: ${docLabel}\n슬라이드: ${title}\n작성 가이드: ${guide || '-'}\n\n[이 슬라이드 입력 정보]\n${inputs || '(미입력)'}\n\n[발표 전반 참고 정보]\n${context || '-'}\n\n[참고자료 발췌 — 사실 근거로만 사용]\n${refText || '(없음)'}\n\n${ask}`, 1200);
+      const m = out.match(/\{[\s\S]*\}/);
+      let o = null; try { o = m ? JSON.parse(m[0]) : null; } catch { o = null; }
+      if (!o || !Array.isArray(o.bullets)) o = { bullets: out.split('\n').map(x => x.replace(/^[-•\d.\s]+/, '').trim()).filter(Boolean).slice(0, 6), notes: '' };
+      return res.status(200).json({ bullets: o.bullets.map(String).slice(0, 8), notes: String(o.notes || '') });
+    } catch (e) { return res.status(502).json({ error: String(e.message || e) }); }
+  }
   if (mode === 'extract') {
     if (!title || !Array.isArray(fields) || !refText) return res.status(400).json({ error: '잘못된 요청이에요.' });
     try {

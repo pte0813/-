@@ -45,7 +45,7 @@ export async function makeDraft(i: DraftInput): Promise<Draft> {
         max_tokens: 1200,
       }),
     });
-    if (!res.ok) throw new Error(String(res.status));
+    if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 300)}`);
     const data = await res.json();
     const text: string = data.choices?.[0]?.message?.content ?? "";
     const m = text.match(/\{[\s\S]*\}/);
@@ -53,7 +53,8 @@ export async function makeDraft(i: DraftInput): Promise<Draft> {
     const j = JSON.parse(m[0]);
     if (!j.subject || !j.body) throw new Error("empty");
     return { subject: String(j.subject), body: String(j.body), source: "ai" };
-  } catch {
+  } catch (e) {
+    console.error("AI draft failed:", e);
     return templateDraft(i);
   }
 }

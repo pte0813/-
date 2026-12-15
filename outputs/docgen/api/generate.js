@@ -6,10 +6,31 @@ module.exports = async (req, res) => {
   if (!key) return res.status(503).json({ error: 'AI 키가 설정되지 않았어요. 템플릿 모드를 사용해 주세요.' });
   let b = req.body;
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = {}; } }
-  const { docLabel, title, guide, inputs, context, tone } = b || {};
+  const { docLabel, title, guide, inputs, context, tone, refs, mode, fields } = b || {};
+  const refText = Array.isArray(refs) && refs.length ? refs.slice(0, 8).map(r => String(r).slice(0, 1200)).join('\n\n') : '';
+  const call = async (system, content, max) => {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5', max_tokens: max, system, messages: [{ role: 'user', content }] })
+    });
+    const j = await r.json();
+    if (!r.ok) throw new Error((j.error && j.error.message) || 'AI 호출 실패');
+    return (j.content || []).map(c => c.text || '').join('').trim();
+  };
+  if (mode === 'extract') {
+    if (!title || !Array.isArray(fields) || !refText) return res.status(400).json({ error: '잘못된 요청이에요.' });
+    try {
+      const out = await call('참고자료에서 요청한 항목에 해당하는 사실만 추출합니다. 자료에 근거가 없는 항목은 빈 문자열로 두고, 추측·창작은 금지합니다. 각 값 끝에 (출처: 자료명)을 붙이세요. 반드시 JSON 객체 하나만 출력하세요.',
+        `문서 양식: ${docLabel}\n섹션: ${title}\n가이드: ${guide || '-'}\n\n[채울 항목 key: 설명]\n${fields.map(f => f.key + ': ' + f.label).join('\n')}\n\n[참고자료]\n${refText}\n\n출력 형식 예: {"key":"값"}`, 1500);
+      const m = out.match(/\{[\s\S]*\}/);
+      let values = {}; try { values = m ? JSON.parse(m[0]) : {}; } catch { values = {}; }
+      return res.status(200).json({ values });
+    } catch (e) { return res.status(502).json({ error: String(e.message || e) }); }
+  }
   if (!title || !inputs) return res.status(400).json({ error: '잘못된 요청이에요.' });
   const sys = '당신은 한국어 이력서·사업계획서 전문 컨설턴트입니다. 사용자가 준 정보만 근거로 작성하고, 없는 수치·사실·기관명은 절대 지어내지 마세요. 정보가 부족한 곳은 [확인 필요: 무엇]으로 표시하세요. 마크다운 제목(#)은 쓰지 말고, 필요하면 "- " 불릿과 짧은 문단만 사용하세요.';
-  const user = `문서 양식: ${docLabel}\n작성 섹션: ${title}\n작성 가이드: ${guide || '-'}\n문체: ${tone || '격식 있는 합니다체'}\n\n[이 섹션 입력 정보]\n${inputs}\n\n[문서 전반 참고 정보]\n${context || '-'}\n\n위 정보를 바탕으로 해당 섹션 본문만 작성해 주세요. 평가자가 읽기 쉽게 구체적이고 간결하게 쓰세요.`;
+  const user = `문서 양식: ${docLabel}\n작성 섹션: ${title}\n작성 가이드: ${guide || '-'}\n문체: ${tone || '격식 있는 합니다체'}\n\n[이 섹션 입력 정보]\n${inputs}\n\n[문서 전반 참고 정보]\n${context || '-'}\n\n[참고자료 발췌 — 사실 근거로만 사용하고 출처명은 (출처: 자료명)으로 표기. 섹션과 무관하면 무시]\n${refText || '(없음)'}\n\n위 정보를 바탕으로 해당 섹션 본문만 작성해 주세요. 평가자가 읽기 쉽게 구체적이고 간결하게 쓰세요.`;
   try {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',

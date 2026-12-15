@@ -35,6 +35,8 @@ button:disabled{opacity:.5;cursor:wait}
 #out h1{font-size:22px;text-align:center;margin:0 0 18px}
 #out p{margin:0 0 8px}
 .hint{font-size:12px;color:var(--mute)}
+.refbox{background:var(--pri2);border-radius:12px;padding:14px;margin-bottom:14px}.refbox h4{margin:0 0 4px}
+.ri{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-top:6px;font-size:13px}.ri span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ri button{padding:2px 8px}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:9px;font-size:13px;display:none;z-index:9}
 @media print{header,.noprint,.panel.form{display:none!important}.layout{display:block}.panel{border:0;padding:0}body{background:#fff}main{padding:0}}
 </style>
@@ -51,6 +53,19 @@ button:disabled{opacity:.5;cursor:wait}
   <div class="layout">
    <div class="panel form">
      <div class="bar"><strong id="dt"></strong><span style="flex:1"></span><button id="reset">입력 초기화</button></div>
+     <div class="refbox">
+       <h4>📎 참고자료 <span class="hint">(레퍼런스·기존 문서·공고문 등)</span></h4>
+       <label>핵심 키워드 (쉼표로 구분 — 참고자료에서 관련 내용을 찾는 데 써요)</label>
+       <input id="kw" placeholder="예: 스마트팜, 구독 모델, 특허, 매출 추이">
+       <label>파일 추가 (.txt .md .csv .json .html .pdf)</label>
+       <input type="file" id="rf" multiple accept=".txt,.md,.csv,.json,.html,.pdf,text/*,application/pdf">
+       <label>또는 텍스트 붙여넣기</label>
+       <textarea id="rp" placeholder="공고문, 기존 사업계획서, 보도자료, 기사 등을 붙여넣으세요"></textarea>
+       <div class="bar" style="margin:8px 0 0"><input id="rn" placeholder="자료 이름(선택)" style="flex:1"><button id="ra">자료 추가</button></div>
+       <div id="rl"></div>
+       <button id="auto" class="pri" style="margin-top:10px;width:100%">참고자료로 빈 입력칸 자동 채우기 (AI)</button>
+       <div class="hint" id="rh">AI 작성 시 참고자료 중 섹션과 관련 높은 부분이 자동으로 반영돼요. 파일은 내 브라우저에만 저장돼요.</div>
+     </div>
      <div id="form"></div>
    </div>
    <div class="panel">
@@ -71,103 +86,8 @@ button:disabled{opacity:.5;cursor:wait}
  </section>
 </main>
 <div class="toast" id="toast"></div>
-<script>
-const T = (k,label,ph,type)=>({k,label,ph,type:type||'ta'});
-const I = (k,label,ph)=>T(k,label,ph,'in');
-const DOCS = {
-resume:{label:'이력서·자기소개서',tag:'개인',desc:'경력직·신입 공통. 경력/성과 중심 이력서와 자기소개서',sections:[
- {id:'basic',title:'인적사항',guide:'이력서 상단 요약',f:[I('name','이름'),I('role','희망 직무','예: 퍼포먼스 마케터'),I('contact','연락처·이메일'),I('link','포트폴리오/링크(선택)')]},
- {id:'sum',title:'핵심 요약',guide:'3~4줄 직무 요약',f:[T('s1','강점·핵심 역량','예: 데이터 기반 캠페인 운영, 예산 최적화'),I('yrs','총 경력(년)')]},
- {id:'career',title:'경력사항',guide:'회사/직무/기간/성과. 숫자 성과 중심',f:[T('c1','경력 (한 줄에 한 곳: 회사 | 직책 | 기간 | 주요 업무·성과)','예: ○○컴퍼니 | 마케팅 매니저 | 2021.03~2024.02 | 광고 ROAS 180%→320%')]},
- {id:'proj',title:'주요 프로젝트·성과',guide:'STAR 방식',f:[T('p1','프로젝트 (한 줄에 하나)','예: 신규 런칭 캠페인 | CAC 40% 절감')]},
- {id:'edu',title:'학력·자격·스킬',guide:'',f:[T('e1','학력'),T('e2','자격증·교육'),T('e3','스킬·툴')]},
- {id:'intro',title:'자기소개서',guide:'지원동기·강점·입사 후 포부',f:[T('i1','지원 회사/직무와 지원동기'),T('i2','나만의 강점 사례'),T('i3','입사 후 포부')]}
-]},
-biz:{label:'일반 사업계획서',tag:'일반',desc:'투자 유치·내부 보고·파트너 제안용 표준 양식',sections:[
- {id:'ov',title:'1. 사업 개요',guide:'한눈에 보는 요약',f:[I('co','회사/팀명'),I('rep','대표자'),I('item','사업 아이템 한 줄 소개'),T('goal','사업 목표·비전')]},
- {id:'pb',title:'2. 문제 인식',guide:'고객 문제와 시급성',f:[T('pb','해결하려는 문제·고객 불편'),T('pbd','근거 데이터(시장조사, 인터뷰 등)')]},
- {id:'sl',title:'3. 솔루션(제품·서비스)',guide:'핵심 기능과 고객 가치',f:[T('sl','제품/서비스 설명'),T('slv','핵심 가치·차별점')]},
- {id:'mk',title:'4. 시장 분석',guide:'TAM/SAM/SOM, 성장성',f:[T('mk','목표 시장 규모·성장률'),T('tg','주요 고객 세그먼트')]},
- {id:'cp',title:'5. 경쟁 분석',guide:'경쟁사 대비 우위',f:[T('cp','경쟁사·대체재'),T('cpa','경쟁 우위·진입장벽')]},
- {id:'bm',title:'6. 비즈니스 모델',guide:'수익 구조',f:[T('bm','수익 모델·가격'),T('un','단위 경제(객단가, 원가 등)')]},
- {id:'gt',title:'7. 마케팅·영업 전략',guide:'고객 확보 채널',f:[T('gt','고객 확보 채널·전략')]},
- {id:'tm',title:'8. 팀 구성',guide:'핵심 인력 역량',f:[T('tm','팀원 (이름 | 역할 | 경력)')]},
- {id:'sc',title:'9. 추진 일정',guide:'마일스톤',f:[T('sc','단계별 일정 (예: 2026 Q1 | MVP 출시)')]},
- {id:'fn',title:'10. 자금 계획',guide:'소요 자금과 사용처',f:[T('fn','필요 자금·조달 방법·사용 계획'),T('fp','3개년 매출/손익 전망')]}
-]},
-gov:{label:'정부지원사업 (초기창업패키지·예비창업패키지 등)',tag:'정부지원',desc:'초창패·예창패·창업도약 등 창업지원사업 평가항목 구조(문제인식·실현가능성·성장전략·팀구성)',sections:[
- {id:'gen',title:'일반 현황',guide:'신청 개요',f:[I('co','기업/신청자명'),I('item','아이템명'),T('sum','아이템 개요(100자 내외)'),I('fld','적용 분야·기술'),I('stage','현재 개발 단계','예: 시제품 완성, 특허 출원')]},
- {id:'p1',title:'1. 문제 인식 (Problem)',guide:'개발 동기·필요성, 목표 시장 분석',f:[T('p1a','개발 동기·사회적/시장 필요성'),T('p1b','목표 시장(고객)·규모·경쟁 현황'),T('p1c','기존 대비 차별성')]},
- {id:'p2',title:'2. 실현 가능성 (Solution)',guide:'개발·사업화 방안, 기술성',f:[T('p2a','제품/서비스 개발 방법·핵심 기술'),T('p2b','현재까지 개발 진척·성과(특허, 시제품, 매출 등)'),T('p2c','협약기간 내 개발·사업화 세부 계획')]},
- {id:'p3',title:'3. 성장 전략 (Scale-up)',guide:'수익 모델, 시장 진입, 투자·해외 전략',f:[T('p3a','비즈니스 모델·수익화 전략'),T('p3b','시장 진입·마케팅 전략'),T('p3c','중장기 성장 계획(투자유치·해외진출 등)')]},
- {id:'p4',title:'4. 팀 구성 (Team)',guide:'대표자·팀 역량, 협력 기관',f:[T('p4a','대표자 역량·경력'),T('p4b','팀원 현황·채용 계획'),T('p4c','외부 협력기관·자문')]},
- {id:'bud',title:'5. 사업비 집행 계획',guide:'정부지원금·자부담 항목별 사용',f:[T('bud','비목별 사용 계획 (예: 재료비 | 1,000만원 | 시제품 제작)')]}
-]},
-loan:{label:'정책자금 대출용 (중진공·기술보증기금 등)',tag:'대출',desc:'중소벤처기업진흥공단 정책자금, 기보·신보 보증 심사용 사업계획서',sections:[
- {id:'co',title:'1. 기업 개요',guide:'일반 현황',f:[I('co','기업명'),I('rep','대표자'),I('est','설립일·업종·종업원수'),T('hist','주요 연혁')]},
- {id:'biz',title:'2. 사업 내용',guide:'주력 제품·서비스, 공정/영업 구조',f:[T('b1','주요 제품·서비스·매출 구성'),T('b2','주요 거래처·판매 구조')]},
- {id:'tech',title:'3. 기술성',guide:'기술의 독창성·우수성·보호(특허)',f:[T('t1','핵심 기술 내용·독창성'),T('t2','지식재산권·인증·연구인력')]},
- {id:'mkt',title:'4. 시장성',guide:'시장규모, 경쟁, 판로',f:[T('m1','시장 규모·성장성'),T('m2','경쟁 현황·경쟁력'),T('m3','판로 확보 현황·계획')]},
- {id:'sales',title:'5. 사업성(매출·수익)',guide:'향후 3개년 전망 근거',f:[T('s1','최근 3개년 매출·영업이익'),T('s2','향후 3개년 매출 전망과 산출 근거')]},
- {id:'fund',title:'6. 자금 소요 및 상환 계획',guide:'신청 금액, 용도, 상환 재원',f:[I('amt','신청 자금(금액·종류)','예: 운전자금 3억원'),T('f1','자금 사용 용도(시설/운전, 항목별)'),T('f2','상환 재원 및 상환 계획')]},
- {id:'fin',title:'7. 재무 현황',guide:'부채·자산·신용 상태',f:[T('fi','자산·부채·기존 대출·신용 현황')]}
-]},
-bid:{label:'공공기관 입찰 제안서',tag:'입찰',desc:'조달·공공기관 용역/구축 사업 제안서(제안요청서 RFP 대응 구조)',sections:[
- {id:'ov',title:'1. 제안 개요',guide:'사업명, 제안사 소개',f:[I('pj','사업명(발주기관)'),I('co','제안사명'),T('intro','제안사 일반 현황·강점'),T('sum','제안 요약(핵심 메시지)')]},
- {id:'und',title:'2. 사업 이해',guide:'배경·목적·범위 이해',f:[T('u1','사업 배경·목적 이해'),T('u2','과업 범위·요구사항 분석(RFP 핵심)')]},
- {id:'st',title:'3. 추진 전략·방법론',guide:'수행 방안, 차별화',f:[T('s1','수행 전략·방법론'),T('s2','기술·구현 방안'),T('s3','차별화 포인트')]},
- {id:'org',title:'4. 수행 조직',guide:'투입 인력·역할',f:[T('o1','투입 인력 (이름 | 역할 | 등급·경력)')]},
- {id:'sc',title:'5. 추진 일정',guide:'단계별 산출물',f:[T('sc','단계 | 기간 | 산출물')]},
- {id:'qm',title:'6. 품질·위험 관리',guide:'품질, 보안, 리스크 대응',f:[T('q1','품질 관리 방안'),T('q2','보안·리스크 관리 방안')]},
- {id:'ref',title:'7. 유사 수행 실적',guide:'증빙 가능한 실적',f:[T('r1','실적 (사업명 | 발주처 | 기간 | 금액)')]},
- {id:'ex',title:'8. 기대 효과·사후 관리',guide:'정량/정성 효과, 유지보수',f:[T('x1','기대 효과'),T('x2','하자보수·유지관리·교육 계획')]}
-]}
-};
-const $=s=>document.querySelector(s);let cur=null,data={};
-const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2500)};
-const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-function save(){try{localStorage.setItem('docbot:'+cur,JSON.stringify(data))}catch(e){}}
-function load(k){try{return JSON.parse(localStorage.getItem('docbot:'+k))||{}}catch(e){return{}}}
-$('#types').innerHTML=Object.entries(DOCS).map(([k,d])=>`<div class="type" data-k="${k}"><span class="tag">${d.tag}</span><h3>${d.label}</h3><p>${d.desc}</p></div>`).join('');
-$('#types').onclick=e=>{const c=e.target.closest('.type');if(c)open(c.dataset.k)};
-function open(k){cur=k;data=load(k);const d=DOCS[k];$('#dt').textContent=d.label;
- $('#form').innerHTML=d.sections.map(s=>`<div class="sec"><h4>${s.title}</h4>${s.guide?`<div class="g">${s.guide}</div>`:''}${s.f.map(f=>`<label>${f.label}</label>${f.type==='in'?`<input data-k="${f.k}" placeholder="${f.ph||''}">`:`<textarea data-k="${f.k}" placeholder="${f.ph||''}"></textarea>`}`).join('')}</div>`).join('');
- document.querySelectorAll('#form [data-k]').forEach(el=>{el.value=data[el.dataset.k]||'';el.oninput=()=>{data[el.dataset.k]=el.value;save()}});
- $('#out').innerHTML='<span class="hint">왼쪽에 내용을 입력하고 ‘문서 생성’을 누르세요. 생성 후 이 영역에서 바로 수정할 수 있어요.</span>';
- $('#pick').style.display='none';$('#work').style.display='';$('#home').style.display='';scrollTo(0,0)}
-$('#home').onclick=()=>{$('#work').style.display='none';$('#pick').style.display='';$('#home').style.display='none'};
-$('#reset').onclick=()=>{if(confirm('입력한 내용을 모두 지울까요?')){data={};save();open(cur)}};
-const val=k=>(data[k]||'').trim();
-function fmt(text){return text.split('\n').filter(l=>l.trim()).map(l=>{l=l.trim();return /^[-•·*]/.test(l)?'<p>• '+esc(l.replace(/^[-•·*]\s*/,''))+'</p>':'<p>'+esc(l)+'</p>'}).join('')}
-function tplSection(s){
- const parts=s.f.map(f=>{const v=val(f.k);
-  if(!v) return `<p style="color:#b45309">[작성 필요] ${esc(f.label)}</p>`;
-  const multi=v.includes('\n');
-  return f.type==='in'?`<p><b>${esc(f.label)}:</b> ${esc(v)}</p>`:`<p><b>${esc(f.label.replace(/\s*\(.*\)/,''))}</b></p>`+(multi||v.length>0?fmt(v.split('\n').map(l=>/^[-•·*]/.test(l.trim())||v.split('\n').length===1?l:'- '+l).join('\n')):'')}).join('');
- return `<h2>${esc(s.title)}</h2>${parts}`}
-function docTitle(){const d=DOCS[cur];const n=val('co')||val('name')||val('pj')||'';return (n?n+' ':'')+d.label.replace(/\s*\(.*\)/,'')}
-async function ai(s){
- const inputs=s.f.map(f=>`${f.label}: ${val(f.k)||'(미입력)'}`).join('\n');
- const ctx=Object.values(DOCS[cur].sections).flatMap(x=>x.f.filter(f=>val(f.k)).slice(0,2).map(f=>`${f.label}: ${val(f.k).slice(0,120)}`)).slice(0,10).join('\n');
- const r=await fetch('/api/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({docLabel:DOCS[cur].label,title:s.title,guide:s.guide,inputs,context:ctx})});
- const j=await r.json();if(!r.ok)throw new Error(j.error||'AI 오류');return `<h2>${esc(s.title)}</h2>`+fmt(j.text)}
-$('#gen').onclick=async()=>{
- const mode=document.querySelector('[name=mode]:checked').value,d=DOCS[cur],btn=$('#gen');
- let html=`<h1>${esc(docTitle())}</h1>`;
- if(mode==='tpl'){html+=d.sections.map(tplSection).join('');$('#out').innerHTML=html;toast('템플릿으로 생성했어요');return}
- btn.disabled=true;$('#out').innerHTML=html;
- try{for(let i=0;i<d.sections.length;i++){btn.textContent=`AI 작성 중… ${i+1}/${d.sections.length}`;
-   const s=d.sections[i];const has=s.f.some(f=>val(f.k));
-   html+=has?await ai(s):tplSection(s);$('#out').innerHTML=html}
-  toast('AI 작성 완료! 내용을 확인·수정하세요')}
- catch(e){toast(e.message);html+=`<p style="color:#b91c1c">AI 작성 중단: ${esc(e.message)} — 템플릿 모드로 다시 시도해 보세요.</p>`;$('#out').innerHTML=html}
- btn.disabled=false;btn.textContent='문서 생성'};
-fetch('/api/generate').then(r=>r.json()).then(j=>{$('#aihint').textContent=j.ai?'AI 작성 사용 가능 ✅ — 입력한 내용만 근거로 문장을 다듬어 써요.':'AI 키가 아직 설정되지 않아 AI 작성은 비활성이에요. 템플릿 모드는 바로 사용할 수 있어요.'}).catch(()=>{$('#aihint').textContent='템플릿 모드로 사용 중이에요.'});
-const dl=(name,mime,body)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+body],{type:mime}));a.download=name;a.click()};
-$('#print').onclick=()=>print();
-$('#word').onclick=()=>dl(docTitle()+'.doc','application/msword','<html><head><meta charset="utf-8"></head><body style="font-family:Malgun Gothic">'+$('#out').innerHTML+'</body></html>');
-$('#md').onclick=()=>dl(docTitle()+'.txt','text/plain',$('#out').innerText);
-$('#copy').onclick=()=>navigator.clipboard.writeText($('#out').innerText).then(()=>toast('복사했어요'),()=>toast('복사 실패'));
-</script>
+<script src="docs.js"></script>
+<script src="app.js"></script>
+
 </body>
 </html>

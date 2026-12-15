@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>내 프로그램 허브</title>
+<style>
+:root{--blue:#2563EB;--navy:#0F172A;--orange:#F97316;--bg:#F8FAFC;--line:#E2E8F0;--mute:#64748B}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Pretendard","Noto Sans KR",sans-serif;background:var(--bg);color:var(--navy)}
+header{background:var(--navy);color:#fff;padding:36px 20px 28px}
+.wrap{max-width:1080px;margin:0 auto}
+h1{margin:0 0 6px;font-size:26px}
+header p{margin:0;color:#94A3B8;font-size:14px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+input{flex:1;min-width:200px;padding:11px 14px;border-radius:10px;border:0;font-size:15px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:9px 14px;border-radius:999px;border:1px solid #334155;background:transparent;color:#CBD5E1;font-size:13px;cursor:pointer}
+.chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+main{padding:24px 20px 60px}
+h2{font-size:15px;margin:26px 0 12px;color:var(--mute);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+a.card{display:block;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;text-decoration:none;color:inherit;transition:.15s}
+a.card:hover{border-color:var(--blue);box-shadow:0 6px 18px rgba(37,99,235,.12);transform:translateY(-2px)}
+.card b{display:block;font-size:16px;margin-bottom:4px}
+.card span.d{display:block;font-size:13px;color:var(--mute);min-height:34px}
+.card small{display:block;margin-top:10px;font-size:12px;color:var(--blue);word-break:break-all}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;margin-bottom:8px;background:#EFF6FF;color:var(--blue)}
+.tag.art{background:#FFF7ED;color:var(--orange)}
+.empty{color:var(--mute);padding:30px;text-align:center}
+footer{text-align:center;color:var(--mute);font-size:12px;padding-bottom:30px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>내 프로그램 허브</h1>
+<p>Claude Code로 만든 서비스·대시보드를 한 곳에서 열어요</p>
+<div class="tools">
+<input id="q" placeholder="이름·설명으로 검색" autocomplete="off">
+<div class="chips" id="chips"></div>
+</div></div></header>
+<main><div class="wrap" id="out"></div></main>
+<footer>새 프로그램은 index.html 맨 위 ITEMS 목록에 한 줄만 추가하면 돼요</footer>
+<script>
+// type: site = Vercel 배포, art = Claude 아티팩트(본인 로그인 필요)
+const ITEMS=[
+{n:"플로우보드 · 마케팅 자동화 대시보드",d:"마케팅 지표 통합·캠페인 예약·리포트",t:"art",u:"https://claude.ai/artifact/3p44Ex8KicKF2D5sReLSGi"},
+{n:"문서 자동 작성기 (DocForge)",d:"문서를 자동으로 작성해 주는 도구",t:"site",u:"https://docforge-bay.vercel.app"},
+{n:"문서 자동 작성기 (아티팩트)",d:"DocForge 아티팩트 버전",t:"art",u:"https://claude.ai/artifact/8Wcyd8A8mdUbsT5gGoMKEV"},
+{n:"포스티디 라이트",d:"posteady-lite",t:"site",u:"https://posteady-lite.vercel.app"},
+{n:"함께닷 홈페이지",d:"hamkkedat-homepage",t:"site",u:"https://hamkkedat-homepage.vercel.app"},
+{n:"함께닷 랜딩",d:"hamkkedat-landing",t:"site",u:"https://hamkkedat-landing.vercel.app"},
+{n:"뉴스스탠드 AI",d:"news-stand-ai",t:"site",u:"https://news-stand-ai-eight.vercel.app"},
+{n:"한눈에 법률 KR",d:"law-at-a-glance-kr",t:"site",u:"https://law-at-a-glance-kr.vercel.app"},
+{n:"X 사전신청",d:"사전신청 페이지",t:"art",u:"https://claude.ai/artifact/7FHYhUqeqPiyhaUF7PWjY8"},
+{n:"X 브랜드 키트",d:"브랜드 키트",t:"art",u:"https://claude.ai/artifact/7ajawx6DJa5ZtWJCQNp9u1"},
+{n:"린캔버스",d:"린캔버스 작성",t:"art",u:"https://claude.ai/artifact/U11AjdohUhNa8vqVcvsrmW"},
+{n:"몽몽",d:"몽몽",t:"art",u:"https://claude.ai/artifact/DZZsNCfcLupobv3hJUUCAs"},
+{n:"경쟁 서비스 비교",d:"경쟁 서비스 비교표",t:"art",u:"https://claude.ai/artifact/YM6yi5yxwkENmkeDUjnNx5"},
+{n:"박태은 소개",d:"자기소개 페이지",t:"art",u:"https://claude.ai/artifact/Bk8U7UYnJqSBoYeUr3wHEt"}
+];
+const TYPES={all:"전체",site:"배포 사이트 (Vercel)",art:"Claude 아티팩트"};
+let f="all",q="";
+const $=s=>document.querySelector(s);
+$("#chips").innerHTML=Object.entries(TYPES).map(([k,v])=>`<button class="chip" data-k="${k}">${v}</button>`).join("");
+function esc(s){return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function render(){
+ document.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on",c.dataset.k===f));
+ const list=ITEMS.filter(i=>(f==="all"||i.t===f)&&(i.n+i.d).toLowerCase().includes(q));
+ if(!list.length){$("#out").innerHTML='<div class="empty">검색 결과가 없어요</div>';return}
+ const groups=[["site","배포 사이트"],["art","Claude 아티팩트"]];
+ $("#out").innerHTML=groups.map(([k,l])=>{
+  const g=list.filter(i=>i.t===k);if(!g.length)return"";
+  return `<h2>${l} · ${g.length}</h2><div class="grid">`+g.map(i=>`<a class="card" href="${i.u}" target="_blank" rel="noopener"><span class="tag ${k}">${k==="site"?"Vercel":"아티팩트"}</span><b>${esc(i.n)}</b><span class="d">${esc(i.d)}</span><small>${esc(i.u.replace("https://",""))}</small></a>`).join("")+"</div>";
+ }).join("");
+}
+$("#chips").onclick=e=>{if(e.target.dataset.k){f=e.target.dataset.k;render()}};
+$("#q").oninput=e=>{q=e.target.value.trim().toLowerCase();render()};
+render();
+</script>
+</body>
+</html>

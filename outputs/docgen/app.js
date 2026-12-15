@@ -6,7 +6,7 @@ function load(k){try{return JSON.parse(localStorage.getItem('docbot:'+k))||{}}ca
 $('#types').innerHTML=Object.entries(DOCS).map(([k,d])=>`<div class="type" data-k="${k}"><span class="tag">${d.tag}</span><h3>${d.label}</h3><p>${d.desc}</p></div>`).join('');
 $('#types').onclick=e=>{const c=e.target.closest('.type');if(c)open(c.dataset.k)};
 function open(k){cur=k;data=load(k);const d=DOCS[k];$('#dt').textContent=d.label;
- $('#form').innerHTML=d.sections.map(s=>`<div class="sec"><h4>${s.title}</h4>${s.guide?`<div class="g">${s.guide}</div>`:''}${s.f.map(f=>`<label>${f.label}</label>${f.type==='in'?`<input data-k="${f.k}" placeholder="${f.ph||''}">`:`<textarea data-k="${f.k}" placeholder="${f.ph||''}"></textarea>`}`).join('')}</div>`).join('');
+ $('#form').innerHTML=(k.startsWith('gov')?'<div class="hint" style="background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:8px 10px;margin-bottom:10px">※ 세부 양식·분량·배점은 공고마다, 해마다 달라요. 해당 연도 공고문의 평가항목을 <b>참고자료</b>로 넣고 키워드에 항목명을 적어 주세요. 제출 전 공고문 서식과 꼭 대조하세요.</div>':'')+d.sections.map(s=>`<div class="sec"><h4>${s.title}</h4>${s.guide?`<div class="g">${s.guide}</div>`:''}${s.f.map(f=>`<label>${f.label}</label>${f.type==='in'?`<input data-k="${f.k}" placeholder="${f.ph||''}">`:`<textarea data-k="${f.k}" placeholder="${f.ph||''}"></textarea>`}`).join('')}</div>`).join('');
  document.querySelectorAll('#form [data-k]').forEach(el=>{el.value=data[el.dataset.k]||'';el.oninput=()=>{data[el.dataset.k]=el.value;save()}});
  $('#out').innerHTML='<span class="hint">왼쪽에 내용을 입력하고 ‘문서 생성’을 누르세요. 생성 후 이 영역에서 바로 수정할 수 있어요.</span>';
  $('#pick').style.display='none';$('#work').style.display='';$('#home').style.display='';scrollTo(0,0)}

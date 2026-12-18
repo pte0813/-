@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>문의하기</title>
+<link rel="icon" href="logo.svg">
+<style>
+:root{--blue:#2563EB;--navy:#0F172A;--orange:#F97316;--line:#D5DCE6;--mute:#64748B;--bad:#DC2626;--ok:#16A34A}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:#EEF2F7;color:var(--navy);font-family:Pretendard,'Noto Sans KR',system-ui,sans-serif;font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+.card{width:100%;max-width:520px;background:#fff;border-radius:20px;padding:28px;box-shadow:0 12px 32px rgba(15,23,42,.08)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:900;font-size:15px;margin-bottom:14px}
+.brand i{width:12px;height:12px;border-radius:4px;background:var(--orange)}
+h1{margin:0 0 6px;font-size:24px;letter-spacing:-.5px}
+p.sub{margin:0 0 18px;color:var(--mute);font-size:14px}
+label{display:block;font-size:13px;font-weight:800;color:#334155;margin:14px 0 6px}
+.t{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 13px;background:#fff}
+textarea.t{min-height:140px;resize:vertical}
+.t:focus{outline:3px solid rgba(37,99,235,.2);border-color:var(--blue)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.consent{margin-top:16px;background:#F8FAFC;border-radius:12px;padding:12px 14px;font-size:13px;color:#475569}
+.consent b{color:var(--navy)}
+.consent ul{margin:6px 0 8px;padding-left:18px}
+.chk{display:flex;gap:8px;align-items:flex-start;font-weight:700;color:var(--navy)}
+.chk input{margin-top:4px;accent-color:var(--blue)}
+.btn{margin-top:18px;width:100%;border:0;border-radius:12px;padding:13px;background:var(--navy);color:#fff;font-weight:800;font-size:16px;cursor:pointer}
+.btn:disabled{opacity:.5}
+.err{color:var(--bad);font-size:13px;min-height:20px;margin-top:8px}
+.done{text-align:center;padding:20px 0}
+.done .ic{width:56px;height:56px;border-radius:50%;background:#F0FDF4;color:var(--ok);display:grid;place-items:center;font-size:28px;margin:0 auto 12px;font-weight:900}
+.count{font-size:12px;color:var(--mute);text-align:right;margin-top:4px}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="brand"><i></i><span id="brand">플로우보드</span></div>
+  <div id="formBox">
+    <h1>무엇이든 물어보세요</h1>
+    <p class="sub">남겨 주신 연락처로 빠르게 답변드릴게요.</p>
+    <form id="f" novalidate>
+      <label for="name">이름 (선택)</label>
+      <input class="t" id="name" maxlength="50" autocomplete="name">
+      <label for="contact">답변 받을 이메일 또는 연락처</label>
+      <input class="t" id="contact" maxlength="100" autocomplete="email" required placeholder="name@example.com">
+      <label for="message">문의 내용</label>
+      <textarea class="t" id="message" maxlength="2000" required placeholder="궁금한 점을 자유롭게 적어 주세요"></textarea>
+      <div class="count"><span id="cnt">0</span> / 2,000</div>
+      <div class="hp" aria-hidden="true"><label for="website">웹사이트</label><input id="website" tabindex="-1" autocomplete="off"></div>
+      <div class="consent">
+        <b>개인정보 수집·이용 안내</b>
+        <ul>
+          <li>수집 항목: 이름(선택), 이메일 또는 연락처, 문의 내용</li>
+          <li>이용 목적: 문의 확인 및 답변</li>
+          <li>보유 기간: 문의 처리 후 1년, 이후 파기</li>
+        </ul>
+        동의하지 않을 수 있으며, 동의하지 않으면 문의를 접수할 수 없어요.
+        <label class="chk" style="margin-top:8px"><input type="checkbox" id="consent"> 위 내용에 동의해요</label>
+      </div>
+      <div class="err" id="err" role="alert"></div>
+      <button class="btn" id="go" type="submit">문의 보내기</button>
+    </form>
+  </div>
+  <div id="doneBox" class="done" hidden>
+    <div class="ic">✓</div>
+    <h1>문의가 접수됐어요</h1>
+    <p class="sub">확인 후 남겨 주신 연락처로 답변드릴게요. 고마워요!</p>
+  </div>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+fetch('/api/ask').then((r) => r.json()).then((j) => { if (j.brand) { $('#brand').textContent = j.brand; document.title = j.brand + ' 문의하기'; } }).catch(() => {});
+$('#message').oninput = () => { $('#cnt').textContent = $('#message').value.length.toLocaleString('ko-KR'); };
+$('#f').addEventListener('submit', async (e) => {
+  e.preventDefault(); $('#err').textContent = '';
+  if (!$('#contact').value.trim()) return ($('#err').textContent = '답변 받을 이메일이나 연락처를 적어 주세요.');
+  if ($('#message').value.trim().length < 5) return ($('#err').textContent = '문의 내용을 5자 이상 적어 주세요.');
+  if (!$('#consent').checked) return ($('#err').textContent = '개인정보 수집·이용에 동의해 주세요.');
+  $('#go').disabled = true; $('#go').textContent = '보내는 중…';
+  try {
+    const r = await fetch('/api/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: $('#name').value, contact: $('#contact').value, message: $('#message').value, consent: $('#consent').checked, website: $('#website').value }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || '접수하지 못했어요.');
+    $('#formBox').hidden = true; $('#doneBox').hidden = false;
+  } catch (x) { $('#err').textContent = x.message; $('#go').disabled = false; $('#go').textContent = '문의 보내기'; }
+});
+</script>
+</body>
+</html>

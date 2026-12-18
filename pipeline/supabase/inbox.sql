@@ -1,0 +1,4 @@
+-- 6단계 댓글 답변 팀 (Supabase "test" 프로젝트에 적용됨, 마이그레이션 flowboard_comment_team)
+-- fb_inbox: 댓글·문의 (채널, 분류, 우선순위, 상태, 답변 초안/최종, 공개 폼의 IP 해시·개인정보 동의)
+-- fb_cs(token, op, payload): inbox_state, summary, faq_save, recent_from_ip, items_add, item_get, item_update, item_delete
+-- FAQ(영업시간·위치·가격·환불·연락처)는 fb_config의 faq_* 키

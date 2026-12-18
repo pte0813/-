@@ -170,6 +170,7 @@ button,input{font:inherit;color:inherit}
     <span class="btn on">업무 흐름</span>
     <a class="btn" href="/mail">이메일</a>
     <a class="btn" href="/report">성과 분석</a>
+    <a class="btn" href="/inbox">댓글·문의</a>
   </div>
 </div>
 
@@ -209,7 +210,7 @@ button,input{font:inherit;color:inherit}
       <div class="card" id="n-daily"><p class="lab">매일 아침 보는 것</p>
         <div class="icons"><div><b id="dMade">0</b>오늘 만든 초안</div><div><b id="dWait">0</b>승인 대기</div><div><b id="dSch">0</b>발행 예정</div><div><b id="dPub">0</b>발행 완료</div></div></div>
       <div class="card" id="n-human"><p class="lab">사람이 정하는 곳<span class="r" style="color:var(--wait)" id="humanTag"></span></p>
-        <div class="human"><div id="hApprove"><b id="hA">0</b>내 승인</div><div><b>-</b>상담 고객</div><div id="hRevise"><b id="hR">0</b>반려·수정</div></div></div>
+        <div class="human"><div id="hApprove"><b id="hA">0</b>내 승인</div><div id="hCs"><b id="hC">-</b>상담 고객</div><div id="hRevise"><b id="hR">0</b>반려·수정</div></div></div>
       <div class="card dark brief" id="n-brief"><p class="lab">아침 브리핑<span class="r" id="briefTime"></span></p>
         <div class="sun"></div><ul id="briefList"></ul>
         <a class="big" href="/"><b id="briefNum">0</b><span><strong>승인 기다리는 콘텐츠</strong><br><small style="color:#94A3B8">내가 확인하면 발행돼요</small></span></a></div>
@@ -249,7 +250,7 @@ const TEAMS = [
   { id: 't3', name: '발행', color: '#22C55E', agents: [['승인 담당', '승인'], ['SNS 발행 매니저', '발행'], ['일정 매니저', '일정'], ['채널 리사이저', '리사이저'], ['발행 검수자', '발행검수']] },
   { id: 't4', name: '이메일', color: '#A855F7', agents: [['뉴스레터 작가', '뉴스레터'], ['고객 분류 담당', '분류'], ['자동 발송 담당', '메일발송'], ['후속 연락 담당', '후속'], ['고객 전환 매니저']] },
   { id: 't5', name: '성과 분석', color: '#EC4899', agents: [['콘텐츠 분석가', '콘텐츠분석'], ['매출 분석가', '매출분석'], ['기획 반영 담당', '기획반영'], ['전략 분석가', '전략'], ['데이터 정리 담당', '데이터정리']] },
-  { id: 't6', name: '댓글 답변', color: '#06B6D4', agents: [['댓글 수집가'], ['답변 작가'], ['문의 분류 담당'], ['상담 연결 담당'], ['보고 담당']] },
+  { id: 't6', name: '댓글 답변', color: '#06B6D4', agents: [['댓글 수집가', '댓글수집'], ['답변 작가', '답변'], ['문의 분류 담당', '문의분류'], ['상담 연결 담당', '상담'], ['보고 담당', '보고']] },
   { id: 't7', name: '클로드코드', color: '#EAB308', agents: [['고객관리 연결'], ['캘린더 연결'], ['SNS 연결'], ['아침 브리핑 담당', '브리핑'], ['작업 정리 담당', '운영']] },
 ];
 // [id, 이름, 브랜드색, 연결 상태]. 공식 로고 파일을 channels/<소문자 id>.svg 로 넣으면 자동으로 그 로고가 보여요.
@@ -452,6 +453,15 @@ function renderLive() {
   const dueCh = new Set(SC.filter((x) => x.status === 'scheduled' && new Date(x.scheduled_at) <= nowT).map((x) => CHID[x.channel]));
   document.querySelectorAll('.chn').forEach((c) => c.classList.toggle('on', dueCh.has(c.id.slice(3))));
   $('#st1').classList.toggle('on', pend > 0 || dueN > 0);
+  if (IB) {
+    $('#hC').textContent = IB.escalated; $('#hCs').classList.toggle('on', IB.escalated > 0);
+    const noAns = IB.overdue > 0 || failed > 0;
+    $('#st5').classList.toggle('on', noAns); $('#st5 .dot').className = 'dot' + (noAns ? ' r' : ''); $('#st5').title = IB.overdue ? `24시간 넘은 미답변 ${IB.overdue}건` : '';
+    if (IB.replied24) { const li = document.createElement('li'); li.textContent = `댓글·문의 ${IB.replied24}개에 답했어요`; $('#briefList').appendChild(li); }
+    if (IB.open) setAgent(agentByEv['답변'], 'wait');
+    if (IB.escalated) setAgent(agentByEv['상담'], 'wait');
+    if (IB.overdue) setAgent(agentByEv['보고'], 'err');
+  }
   if (RP) {
     $('#st4').classList.toggle('on', RP.quiet.length > 0); $('#st4 .dot').className = 'dot' + (RP.quiet.length ? ' r' : '');
     $('#st4').title = RP.quiet.length ? '최근 14일 발행 없음: ' + RP.quiet.map((c) => ({ instagram: '인스타그램', threads: '스레드', blog: '네이버 블로그' }[c])).join(', ') : '';
@@ -464,7 +474,8 @@ function renderLive() {
 }
 function timeAgo(iso) { const d = (Date.now() - new Date(iso)) / 1000; return d < 60 ? '방금' : d < 3600 ? Math.floor(d / 60) + '분 전' : Math.floor(d / 3600) + '시간 전'; }
 let RP = null, rpAt = 0;
-async function loadReport() { if (Date.now() - rpAt < 60000) return; rpAt = Date.now(); try { RP = await api('/api/report?lite=1'); } catch (_) { /* 성과 데이터 없이도 동작 */ } }
+let IB = null;
+async function loadReport() { if (Date.now() - rpAt < 60000) return; rpAt = Date.now(); try { RP = await api('/api/report?lite=1'); } catch (_) { /* 성과 데이터 없이도 동작 */ } try { IB = await api('/api/inbox?summary=1'); } catch (_) { /* 문의함 없이도 동작 */ } }
 async function load() { try { await loadReport(); S = await api('/api/state'); $('#login').classList.remove('show'); renderLive(); } catch (e) { if (e.message !== 'login') console.warn(e); } }
 
 // ---------- 단계 재생(실행·데모 공통) ----------

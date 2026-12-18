@@ -194,7 +194,7 @@ function render() {
         <button class="btn sm ghost" data-a="redraft">초안 다시</button><button class="btn sm ghost" data-a="spam">스팸</button><button class="btn sm ghost" data-a="close">답 안 해도 됨</button>
       </div>`}
     </div>`;
-  }).join('') : `<div class="empty">${{ open: '답변을 기다리는 댓글이 없어요. 왼쪽에 댓글을 붙여 넣거나, 공개 문의 폼 주소를 걸어 두세요.', escalated: '사람이 직접 봐야 하는 문의가 없어요.', replied: '아직 답변한 글이 없어요.', spam: '스팸이 없어요.' }[filter]}</div>`;
+  }).join('') : `<div class="empty">${{ open: '답변을 기다리는 댓글이 없어요. \"댓글 수집가\" 칸에 댓글을 붙여 넣거나, 공개 문의 폼 주소를 걸어 두세요.', escalated: '사람이 직접 봐야 하는 문의가 없어요.', replied: '아직 답변한 글이 없어요.', spam: '스팸이 없어요.' }[filter]}</div>`;
   const f = S.faq || {};
   if (!$('#faqForm').contains(document.activeElement)) { $('#fHours').value = f.faq_hours || ''; $('#fLoc').value = f.faq_location || ''; $('#fPrice').value = f.faq_price || ''; $('#fRefund').value = f.faq_refund || ''; $('#fContact').value = f.faq_contact || ''; }
 }

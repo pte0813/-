@@ -30,8 +30,8 @@ async function plan(topic, rules) {
   if (!aiAvailable()) {
     return {
       source: 'template',
-      angle: `${topic.title} — 실제로 바로 써먹는 방법`,
-      key_message: topic.notes ? topic.notes.split('\n')[0].slice(0, 120) : `${topic.title}을(를) 한 번에 이해하고 오늘 바로 시작하기`,
+      angle: `${topic.title}, 이것만 알면 돼요`,
+      key_message: ((topic.notes || '').split('\n').map((l) => l.trim()).find((l) => l && !l.startsWith('[')) || `${topic.title}, 한 번에 이해하고 오늘 바로 시작해 보세요.`).slice(0, 120),
       audience: topic.audience || rules.audience || '',
       points: ['왜 지금 중요한지', '흔한 실수 1가지', '오늘 할 수 있는 첫 단계'],
       keywords: [topic.title.split(/\s+/)[0]].filter(Boolean),
@@ -55,8 +55,8 @@ function templateDraft(topic, p, channel) {
   const tag = (p.keywords || []).map((k) => k.replace(/\s+/g, ''));
   const base = {
     instagram: { title: '', body: `${p.angle}\n\n${p.key_message}\n\n${pts}\n\n도움이 됐다면 저장해 두고 필요한 분께 공유해 주세요.`, hashtags: [...tag, '1인기업', '마케팅', '소상공인', '자동화', '창업'] },
-    threads: { title: '', body: `${p.key_message}\n\n여러분은 어떻게 하고 계세요?`, hashtags: tag.slice(0, 2) },
-    blog: { title: `${topic.title} | ${p.angle}`, body: `${p.key_message}\n\n## 왜 지금 중요할까요\n[확인 필요] 사례나 경험을 넣어 주세요.\n\n## 핵심 정리\n${pts}\n\n## 오늘 바로 할 일\n${(p.points || [])[2] || '첫 단계를 정해 보세요.'}\n\n## 마무리\n${p.key_message}`, hashtags: [...tag, '1인기업', '마케팅'] },
+    threads: { title: '', body: `${topic.title}, 저는 이렇게 정리해 봤어요.\n\n${(p.points || []).map((x) => `- ${x}`).join('\n')}\n\n여러분은 어떻게 하고 계세요?`, hashtags: tag.slice(0, 2) },
+    blog: { title: `${topic.title} — 바로 써먹는 3단계 정리`, body: `${p.key_message}\n\n## 왜 지금 중요할까요\n[확인 필요] 사례나 경험을 넣어 주세요.\n\n## 핵심 정리\n${pts}\n\n## 오늘 바로 할 일\n${(p.points || [])[2] || '첫 단계를 정해 보세요.'}\n\n## 마무리\n${p.key_message}`, hashtags: [...tag, '1인기업', '마케팅'] },
     newsletter: { title: p.angle.slice(0, 40), body: `안녕하세요.\n\n${p.key_message}\n\n${pts}\n\n이번 주에 한 가지만 해 보세요: ${(p.points || [])[2] || ''}`, hashtags: [] },
   }[channel];
   return { ...base, source: 'template' };

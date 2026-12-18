@@ -193,7 +193,7 @@ function render() {
       ${F.map((f) => `<td><input inputmode="numeric" class="${f === 'revenue' ? 'w' : ''}" data-f="${f}" value="${m[f] != null ? m[f] : ''}" placeholder="–" ${demo ? 'disabled' : ''} aria-label="${f}"></td>`).join('')}
       <td class="er">${m.views ? pct(it / m.views) : '-'}</td>
       <td><button class="btn" data-save ${demo ? 'disabled' : ''}>저장</button></td></tr>`;
-  }).join('') : '<tr><td colspan="13" class="empty">아직 발행 완료한 글이 없어요. 발행 일정에서 "발행 완료"로 표시하면 여기에 나타나요. 화면이 궁금하면 위의 "예시 데이터로 보기"를 눌러 보세요.</td></tr>';
+  }).join('') : '<tr><td colspan="13" class="empty" style="padding:0"><div style="position:sticky;left:0;max-width:calc(100vw - 72px);padding:22px 8px;white-space:normal">아직 발행 완료한 글이 없어요. 발행 일정에서 "발행 완료"로 표시하면 여기에 나타나요. 화면이 궁금하면 위의 "예시 데이터로 보기"를 눌러 보세요.</div></td></tr>';
 }
 
 // ---- 차트: 한 가지 색, 얇은 막대, 값은 막대 끝에, 마우스를 올리면 자세히 ----

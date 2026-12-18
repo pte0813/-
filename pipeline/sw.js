@@ -1,5 +1,5 @@
 // 플로우보드 서비스워커: 홈 화면 앱 + 푸시 알림
-const CACHE = 'fb-shell-v1';
+const CACHE = 'fb-shell-v2';
 const SHELL = ['/offline.html', '/icon-192.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });

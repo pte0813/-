@@ -235,7 +235,7 @@ function renderContacts() {
     <td><span class="cs ${c.status}">${{ subscribed: '구독 중', unsubscribed: '수신거부', bounced: '반송' }[c.status]}</span></td>
     <td class="meta">${day(c.last_sent_at)}</td>
     <td style="white-space:nowrap">${c.status === 'subscribed' ? '<button class="x" data-a="unsub">수신거부 처리</button>' : ''}<button class="x" data-a="cdel">삭제</button></td></tr>`).join('')
-    : `<tr><td colspan="6" class="empty">${S.contacts.length ? '검색 결과가 없어요' : '아직 고객이 없어요. 왼쪽에서 수신 동의한 연락처를 넣어 주세요.'}</td></tr>`;
+    : `<tr><td colspan="6" class="empty">${S.contacts.length ? '검색 결과가 없어요' : '아직 고객이 없어요. 아래 \"고객 추가\"에서 수신 동의한 연락처를 넣어 주세요.'}</td></tr>`;
 }
 $('#q').oninput = renderContacts;
 

@@ -2,3 +2,4 @@
 -- fb_ops(token, op, payload): worklog(날짜×담당 작업 수 + 최근 기록), crm(구독자 + 명부에 없는 문의 고객),
 --   asker_to_contact(문의 고객 → 명부, 광고 동의 전이라 consent=false), cfg_get / cfg_set(brief_email, brief_last_sent)
 -- fb_purge(token): 개인정보 보유 기간 정리 (처리 끝난 문의 1년, 스팸 30일). 매일 08:50 /api/hub 크론에서 호출 (마이그레이션 flowboard_privacy_purge)
+-- fb_ideas: 주제 후보(시즌·고객 질문·성과·검색 추세), fb_push: 푸시 받을 기기, fb_more(token, op, payload): ideas_* / push_* (마이그레이션 flowboard_ideas_push)

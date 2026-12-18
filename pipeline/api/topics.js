@@ -1,6 +1,7 @@
 // 주제 등록 → 기획 에이전트 → 채널 작가 에이전트 → 규칙 검수 → 승인 대기열
 const { isAuthed, db, log, send, body } = require('./_lib');
 const { CHANNELS, plan, write, check } = require('./_agents');
+const PUSH = require('./_push');
 
 module.exports = async (req, res) => {
   if (!isAuthed(req)) return send(res, 401, { error: '로그인이 필요해요.' });
@@ -43,6 +44,7 @@ module.exports = async (req, res) => {
       await db('drafts_add', { drafts: rows });
       const t = await db('topic_update', { id: topic.id, status: 'queued', error: null });
       await log('승인 대기열', 'info', `${rows.length}건이 승인을 기다려요`, topic.id);
+      await PUSH.notify({ title: '승인할 초안이 생겼어요', body: `「${topic.title.slice(0, 40)}」 초안 ${rows.length}개${bad ? ` · 확인 필요 ${bad}` : ''}`, url: '/' });
       return send(res, 200, { topic: t, count: rows.length });
     } catch (e) {
       await db('topic_update', { id: topic.id, status: 'failed', error: e.message.slice(0, 500) });

@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>플로우보드 · 이메일</title>
 <link rel="icon" href="logo.svg">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0F172A">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="플로우보드">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 :root{--blue:#2563EB;--navy:#0F172A;--orange:#F97316;--bg:#E8ECF2;--line:#D5DCE6;--mute:#64748B;--ok:#16A34A;--warn:#D97706;--bad:#DC2626;--card:rgba(255,255,255,.94)}
 *{box-sizing:border-box}
@@ -311,5 +317,6 @@ $('#loginForm').addEventListener('submit', async (e) => {
 });
 load();
 </script>
+<script src="/pwa.js" defer></script>
 </body>
 </html>

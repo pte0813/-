@@ -53,6 +53,10 @@ module.exports = async (req, res) => {
 
     if (b.action === 'schedule') return send(res, 200, { item: await scheduleDraft(b.draft_id, rules) });
     if (b.action === 'run_due') return send(res, 200, await runDue());
+    if (b.action === 'card_log') { // 이미지 디자이너 에이전트 기록
+      await log('디자이너', 'ok', `인스타 카드뉴스 ${Math.max(1, Math.min(20, parseInt(b.count, 10) || 1))}장을 만들었어요`);
+      return send(res, 200, { ok: true });
+    }
 
     const s = await db2('schedule_get', { id: b.id });
     if (!s) return send(res, 404, { error: '예약을 찾지 못했어요.' });

@@ -1,6 +1,27 @@
 // 성과 분석 API: 데이터 + 분석(GET), 성과 입력·분석 실행·후속 주제 보내기(POST)
 const { isAuthed, db, log, send, body } = require('./_lib');
 const R = require('./_report');
+const TR = require('./_trends');
+const { rpcCall } = require('./_lib');
+
+// 트렌드 분석기 + 고객 리서처 + 성과 기반 → 이번 주 주제 후보 (운영 크론에서도 호출)
+async function runTrends() {
+  const [st, ib, rep] = await Promise.all([db('state'), rpcCall('fb_cs', 'inbox_state'), rpc('report_data')]);
+  const ideas = [...TR.seasonIdeas(), ...TR.customerIdeas(ib.items || [])];
+  const a = R.analyze(rep);
+  const fu = await R.followUps(a.top, st.rules || {});
+  if (fu[0]) ideas.push({ source: 'performance', title: fu[0].title, why: `반응 좋았던 글을 이어 가요 — ${fu[0].why}`, score: 85 });
+  let trendErr = null;
+  try {
+    const kws = st.topics.flatMap((t) => (t.plan && t.plan.keywords) || []).filter(Boolean);
+    ideas.push(...await TR.searchTrendIdeas(kws));
+  } catch (e) { trendErr = e.message; }
+  const r = await rpcCall('fb_more', 'ideas_add', { ideas });
+  const seas = ideas.filter((i) => i.source === 'season').length, cust = ideas.filter((i) => i.source === 'customer').length;
+  await log('트렌드', 'ok', `다가오는 시즌에서 주제 후보 ${seas}개를 찾았어요${process.env.NAVER_CLIENT_ID ? '' : ' (검색 추세는 데이터랩 키 연결 후)'}`);
+  await log('고객리서치', cust ? 'ok' : 'info', cust ? `고객 문의에서 주제 후보 ${cust}개를 찾았어요` : '최근 문의가 적어 고객 질문 후보는 없어요');
+  return { added: r.added, total: ideas.length, trendErr };
+}
 
 async function rpc(op, payload = {}) {
   const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_KEY, t = process.env.FB_DB_TOKEN;
@@ -16,6 +37,7 @@ module.exports = async (req, res) => {
   try {
     if (req.method === 'GET') {
       const q = new URL(req.url, 'http://x').searchParams;
+      if (q.get('ideas') === '1') return send(res, 200, await rpcCall('fb_more', 'ideas_list'));
       const demo = q.get('demo') === '1', lite = q.get('lite') === '1';
       const data = demo ? R.sample() : await rpc('report_data');
       const a = R.analyze(data);
@@ -37,6 +59,13 @@ module.exports = async (req, res) => {
       await log('전략', a.quiet.length ? 'warn' : 'ok', a.recs[0] ? a.recs[0].text.slice(0, 120) : '제안할 내용이 없어요');
       return send(res, 200, { ok: true, recs: a.recs.length });
     }
+    if (b.action === 'trends_run') return send(res, 200, await runTrends());
+    if (b.action === 'idea_dismiss') return send(res, 200, { idea: await rpcCall('fb_more', 'idea_update', { id: b.id, status: 'dismissed' }) });
+    if (b.action === 'idea_done') {
+      const r = await rpcCall('fb_more', 'idea_update', { id: b.id, status: 'sent', topic_id: b.topic_id || '' });
+      await log('기획', 'info', `주제 후보로 초안을 만들었어요: ${r ? r.title : ''}`.slice(0, 200));
+      return send(res, 200, { idea: r });
+    }
     if (b.action === 'to_topic') {
       const title = String(b.title || '').trim().slice(0, 300);
       if (!title) return send(res, 400, { error: '주제가 비어 있어요.' });
@@ -49,3 +78,5 @@ module.exports = async (req, res) => {
     return send(res, 500, { error: e.message });
   }
 };
+
+module.exports.runTrends = runTrends;

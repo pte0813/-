@@ -13,8 +13,9 @@ function icsKey() { return crypto.createHmac('sha256', process.env.FB_DB_TOKEN |
 
 // 아침 브리핑 담당: 모든 팀의 상태를 한 장으로
 async function buildBrief(now = Date.now()) {
-  const [st, sched, inbox, rep, mail] = await Promise.all([
+  const [st, sched, inbox, rep, mail, ideas] = await Promise.all([
     db('state'), db2('schedule_list'), rpcCall('fb_cs', 'summary'), rpcCall('fb_report', 'report_data'), rpcCall('fb_mail', 'mail_state'),
+    rpcCall('fb_more', 'ideas_list').catch(() => ({ ideas: [] })),
   ]);
   const a = R.analyze(rep, now);
   const today = kDate(now);
@@ -41,6 +42,7 @@ async function buildBrief(now = Date.now()) {
   if (due.length && !todayPub.length) todo.push({ href: '/', text: `지금 올릴 차례인 글 ${due.length}개 발행하기` });
   if (inbox.open) todo.push({ href: '/inbox', text: `댓글·문의 ${inbox.open}개 답하기` });
   if (a.pending.length) todo.push({ href: '/report', text: `발행 글 ${a.pending.length}개 성과 숫자 넣기` });
+  if ((ideas.ideas || []).length) todo.push({ href: '/', text: `이번 주 주제 후보 ${ideas.ideas.length}개 중 골라 초안 만들기 — 1순위: ${ideas.ideas[0].title.slice(0, 26)}` });
   if (draftCampaigns) todo.push({ href: '/mail', text: `작성해 둔 뉴스레터 ${draftCampaigns}통 확인하기` });
   if (!todo.length) todo.push({ href: '/flow', text: '급한 일은 없어요. 새 주제를 하나 넣어 보세요.' });
 

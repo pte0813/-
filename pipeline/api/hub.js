@@ -2,6 +2,7 @@
 const { isAuthed, rpcCall, log, send, body, safeEq, siteUrl } = require('./_lib');
 const B = require('./_brief');
 const M = require('./_mail');
+const PUSH = require('./_push');
 
 const ops = (op, p) => rpcCall('fb_ops', op, p);
 async function purge() { // 개인정보 보유 기간이 지난 문의 정리 (fb_purge 함수가 있을 때만)
@@ -28,21 +29,38 @@ module.exports = async (req, res) => {
     if (req.method === 'GET' && String(req.headers.authorization || '').startsWith('Bearer ')) { // 매일 08:50 크론
       if (!process.env.CRON_SECRET || !safeEq(req.headers.authorization, `Bearer ${process.env.CRON_SECRET}`)) return send(res, 401, { error: 'unauthorized' });
       try { const p = await purge(); if (p && (p.inbox || p.spam)) await log('운영', 'info', `보유 기간이 지난 문의 ${p.inbox}건, 오래된 스팸 ${p.spam}건을 지웠어요`); } catch (_) { /* 정리 실패가 브리핑을 막지 않음 */ }
+      try { // 트렌드 분석기: 일주일에 한 번 주제 후보 찾기
+        const il = await rpcCall('fb_more', 'ideas_list');
+        if (!il.last_run || (Date.now() - Date.parse(il.last_run + 'T00:00:00+09:00')) > 6 * 86400e3) await require('./report').runTrends();
+      } catch (_) { /* 후보 찾기 실패가 브리핑을 막지 않음 */ }
       const cfg = await ops('cfg_get');
       const brief = await B.buildBrief();
       if (cfg.brief_email !== 'on') return send(res, 200, { skipped: 'off' });
       if (cfg.brief_last_sent === brief.date) return send(res, 200, { skipped: 'already' });
-      return send(res, 200, { sent: await sendBrief(req, brief) });
+      const sent = await sendBrief(req, brief);
+      await PUSH.notify({ title: '☀ 아침 브리핑', body: `오늘 할 일 ${brief.todo.length}개${brief.stops.length ? ` · 확인할 것 ${brief.stops.length}건` : ''}`, url: '/hub' });
+      return send(res, 200, { sent });
     }
     if (!isAuthed(req)) return send(res, 401, { error: '로그인이 필요해요.' });
     if (req.method === 'GET') {
       const q = new URL(req.url, 'http://x').searchParams;
+      if (q.get('pulse') === '1') return send(res, 200, await rpcCall('fb_more', 'push_last_get'));
       const [brief, cfg, conns, crm, work] = await Promise.all([B.buildBrief(), ops('cfg_get'), B.connections(q.get('check') === '1'), ops('crm'), ops('worklog', { days: 14 })]);
-      return send(res, 200, { brief, cfg, conns, crm, work, ics: `${baseUrl(req)}/api/calendar?k=${B.icsKey()}`, testTo: process.env.MAIL_TEST_TO || '', mode: M.MODE() });
+      const devices = PUSH.ready() ? (await rpcCall('fb_more', 'push_list')).length : 0;
+      return send(res, 200, { push: { ready: PUSH.ready(), publicKey: process.env.VAPID_PUBLIC_KEY || '', devices }, brief, cfg, conns, crm, work, ics: `${baseUrl(req)}/api/calendar?k=${B.icsKey()}`, testTo: process.env.MAIL_TEST_TO || '', mode: M.MODE() });
     }
     if (req.method !== 'POST') return send(res, 405, { error: 'method' });
     const b = await body(req);
     if (b.action === 'brief_send') return send(res, 200, { to: await sendBrief(req, await B.buildBrief()) });
+    if (b.action === 'push_subscribe') {
+      if (!PUSH.ready()) return send(res, 503, { error: '푸시 키가 설정되지 않았어요.' });
+      if (!PUSH.allowedEndpoint(b.endpoint)) return send(res, 400, { error: '지원하지 않는 알림 주소예요.' });
+      await rpcCall('fb_more', 'push_add', { endpoint: b.endpoint, label: String(b.label || '').slice(0, 100) });
+      await log('운영', 'ok', `알림 받을 기기를 등록했어요 (${String(b.label || '기기').slice(0, 30)})`);
+      return send(res, 200, { ok: true });
+    }
+    if (b.action === 'push_unsubscribe') { await rpcCall('fb_more', 'push_del', { endpoint: String(b.endpoint || '') }); return send(res, 200, { ok: true }); }
+    if (b.action === 'push_test') return send(res, 200, await PUSH.notify({ title: '플로우보드 알림 테스트', body: '알림이 잘 도착했어요. 승인할 초안·새 문의·아침 브리핑을 이렇게 알려 드려요.', url: '/hub' }));
     if (b.action === 'brief_toggle') { await ops('cfg_set', { brief_email: b.on ? 'on' : 'off' }); return send(res, 200, { ok: true }); }
     if (b.action === 'asker_to_contact') {
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(b.email || ''))) return send(res, 400, { error: '이메일 주소가 아닌 연락처는 명부에 넣을 수 없어요.' });

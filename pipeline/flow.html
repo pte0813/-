@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>플로우보드 · 업무 흐름</title>
 <link rel="icon" href="logo.svg">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0F172A">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="플로우보드">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 :root{--blue:#2563EB;--navy:#0F172A;--ink:#1E293B;--orange:#F97316;--glow:#FDBA74;--bg:#E6EAF0;--line:#D5DCE6;--mute:#64748B;--ok:#22C55E;--wait:#3B82F6;--bad:#EF4444}
 *{box-sizing:border-box}
@@ -246,8 +252,8 @@ button,input{font:inherit;color:inherit}
 // ---------- 구성: 7개 팀 · 35개 에이전트 ----------
 // live: 실제로 동작하는 에이전트(이벤트 이름과 연결). 나머지는 "준비 중"으로 흐리게 표시.
 const TEAMS = [
-  { id: 't1', name: '시장조사', color: '#F97316', agents: [['트렌드 분석기'], ['고객 리서처'], ['경쟁사 모니터'], ['주제 정리 담당', '시장조사'], ['콘텐츠 기획자', '기획']] },
-  { id: 't2', name: '콘텐츠 제작', color: '#3B82F6', agents: [['콘텐츠 작가', '작가'], ['이메일 작가'], ['이미지·영상 디자이너'], ['성우'], ['말투 편집자', '검수']] },
+  { id: 't1', name: '시장조사', color: '#F97316', agents: [['트렌드 분석기', '트렌드'], ['고객 리서처', '고객리서치'], ['경쟁사 모니터'], ['주제 정리 담당', '시장조사'], ['콘텐츠 기획자', '기획']] },
+  { id: 't2', name: '콘텐츠 제작', color: '#3B82F6', agents: [['콘텐츠 작가', '작가'], ['이메일 작가'], ['이미지·영상 디자이너', '디자이너'], ['성우'], ['말투 편집자', '검수']] },
   { id: 't3', name: '발행', color: '#22C55E', agents: [['승인 담당', '승인'], ['SNS 발행 매니저', '발행'], ['일정 매니저', '일정'], ['채널 리사이저', '리사이저'], ['발행 검수자', '발행검수']] },
   { id: 't4', name: '이메일', color: '#A855F7', agents: [['뉴스레터 작가', '뉴스레터'], ['고객 분류 담당', '분류'], ['자동 발송 담당', '메일발송'], ['후속 연락 담당', '후속'], ['고객 전환 매니저']] },
   { id: 't5', name: '성과 분석', color: '#EC4899', agents: [['콘텐츠 분석가', '콘텐츠분석'], ['매출 분석가', '매출분석'], ['기획 반영 담당', '기획반영'], ['전략 분석가', '전략'], ['데이터 정리 담당', '데이터정리']] },
@@ -563,5 +569,6 @@ if (window.ResizeObserver) new ResizeObserver(() => { clearTimeout(rt); rt = set
 relayout(); requestAnimationFrame(frame); load();
 setInterval(() => { if (!document.hidden && !seq) load(); }, 5000);
 </script>
+<script src="/pwa.js" defer></script>
 </body>
 </html>

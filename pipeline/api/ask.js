@@ -2,6 +2,7 @@
 const crypto = require('crypto');
 const { rpcCall, log, send, body, db } = require('./_lib');
 const C = require('./_cs');
+const PUSH = require('./_push');
 
 const cs = (op, p) => rpcCall('fb_cs', op, p);
 
@@ -33,6 +34,7 @@ module.exports = async (req, res) => {
     await cs('items_add', { items: [{ ...base, reply_draft: d.text, reply_source: d.source, ip_hash, privacy_consent: true, status: cl.category === 'spam' ? 'spam' : C.needsHuman(cl.category) ? 'escalated' : 'drafted' }] });
     await log('댓글수집', 'ok', `문의 폼으로 새 문의가 들어왔어요 (${C.CAT[cl.category].label})`);
     if (C.needsHuman(cl.category)) await log('상담', 'warn', `${C.CAT[cl.category].label} 문의 — 사람 확인이 필요해요`);
+    if (cl.category !== 'spam') await PUSH.notify({ title: C.needsHuman(cl.category) ? '상담이 필요한 문의가 왔어요' : '새 문의가 들어왔어요', body: `${C.CAT[cl.category].label} · ${message.slice(0, 60)}`, url: '/inbox' });
     return send(res, 200, { ok: true });
   } catch (e) {
     return send(res, 500, { error: '접수하지 못했어요. 잠시 후 다시 시도해 주세요.' });

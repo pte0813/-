@@ -271,7 +271,11 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------- 그리기 ----------
-$('#channels').innerHTML = CHANNELS.map(([k, n, c, st]) => `<div class="chn" id="ch-${k}" title="${n}${st ? ' · 초안 작성 중' : ' · 연결 전'}"><span class="lg" style="background:${c}"><img alt="" src="channels/${k.toLowerCase()}.svg" onload="this.parentNode.classList.add('has')" onerror="this.remove()"><i class="ltr">${k === 'X' ? '𝕏' : n[0]}</i></span>${n}<span class="dot ${st ? 'g' : ''}"></span></div>`).join('');
+$('#channels').innerHTML = CHANNELS.map(([k, n, c, st]) => `<div class="chn" id="ch-${k}" title="${n}${st ? ' · 초안 작성 중' : ' · 연결 전'}"><span class="lg" style="background:${c}"><img alt="" data-logo="${k.toLowerCase()}" onload="this.parentNode.classList.add('has')" onerror="this.remove()"><i class="ltr">${k === 'X' ? '𝕏' : n[0]}</i></span>${n}<span class="dot ${st ? 'g' : ''}"></span></div>`).join('');
+// 공식 로고는 channels/logos.json 에 적힌 파일만 불러옴 (없는 파일을 요청하지 않도록)
+fetch('channels/logos.json').then((r) => (r.ok ? r.json() : [])).catch(() => []).then((list) => {
+  document.querySelectorAll('img[data-logo]').forEach((img) => { if (Array.isArray(list) && list.includes(img.dataset.logo)) img.src = `channels/${img.dataset.logo}.svg`; else img.remove(); });
+});
 $('#bots').innerHTML = TEAMS.map((t) => `<div class="bot" id="bot-${t.id}" style="background:${t.color};color:${t.color}"></div>`).join('');
 const teamHtml = (t, i) => `<div class="team" id="${t.id}"><div class="th"><span class="n">${i + 1}</span><b>${t.name}</b><em id="${t.id}-cnt"></em><span class="dot" id="${t.id}-dot"></span></div>
   ${t.agents.map(([nm, ev], j) => `<div class="ag ${ev ? '' : 'plan'}" id="${t.id}-a${j}" data-ev="${ev || ''}"><span class="ic"></span><span class="nm">${nm}</span><small>${ev ? '' : '준비 중'}</small></div>`).join('')}</div>`;

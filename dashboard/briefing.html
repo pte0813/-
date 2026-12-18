@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>플로우보드 · 아침 브리핑</title>
+<meta name="claude:search" content="1인 기업 AI 마케팅 팀의 아침 브리핑과 승인 대기열. 에이전트 7개 팀 현황, 발행 승인·수정·반려, 사람이 결정해야 할 에스컬레이션을 한 화면에서 처리한다.">
+<style>
+:root{--blue:#2563EB;--navy:#0F172A;--orange:#F97316;--bg:#F1F5F9;--card:#fff;--line:#E2E8F0;--mute:#64748B;--ok:#16A34A;--bad:#DC2626}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--navy);font-family:Pretendard,'Noto Sans KR',system-ui,sans-serif;font-size:14px}
+header{background:var(--navy);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0}header small{color:#94A3B8}.sp{flex:1}
+header a{color:#CBD5E1;font-size:13px}
+main{max-width:1200px;margin:0 auto;padding:20px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:15px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.grid2{display:grid;grid-template-columns:1fr 1.3fr;gap:16px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.brief{background:var(--navy);color:#fff;border-color:var(--navy)}
+.brief h2{color:#fff}.brief .date{color:#94A3B8;font-weight:400;font-size:12px}
+.brief ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.brief li{display:flex;gap:10px;align-items:baseline}
+.brief li b{font-size:22px;color:var(--orange);min-width:34px}
+.brief .wait{margin-top:14px;padding:12px;border-radius:10px;background:#1E293B;display:flex;gap:12px;align-items:center}
+.brief .wait b{font-size:28px;color:var(--orange)}
+button{font:inherit;background:var(--blue);color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+button.ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
+button.bad{background:#fff;color:var(--bad);border:1px solid #FECACA}
+button.ok{background:var(--ok)}
+textarea,input{font:inherit;width:100%;border:1px solid var(--line);border-radius:8px;padding:8px}
+.q{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+.q.done{opacity:.55;background:#F8FAFC}
+.q .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.q .body{white-space:pre-wrap;line-height:1.6;margin:6px 0 10px}
+.q .acts{display:flex;gap:8px;flex-wrap:wrap}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;background:#E2E8F0}
+.tag.agent{background:#DBEAFE;color:#1D4ED8}.tag.ch{background:#FFEDD5;color:#C2410C}
+.tag.approved{background:#DCFCE7;color:#15803D}.tag.rejected{background:#FEE2E2;color:#B91C1C}
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.team{border:1px solid var(--line);border-radius:10px;padding:12px}
+.team h3{margin:0 0 8px;font-size:14px;display:flex;gap:8px;align-items:center}
+.team h3 i{font-style:normal;background:var(--navy);color:#fff;border-radius:6px;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.team ul{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:13px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:#CBD5E1}
+.dot.run{background:var(--ok)}.dot.wait{background:var(--orange)}.dot.err{background:var(--bad)}
+.esc{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.esc div{background:#FFF7ED;border:1px solid #FED7AA;border-radius:10px;padding:10px}
+.esc b{display:block;margin-bottom:2px}.note{color:var(--mute);font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>플로우보드</h1><small>아침 브리핑 · 승인 대기열</small>
+  <span class="sp"></span>
+  <span class="tag" id="mode" style="color:#0F172A">샘플 데이터</span>
+  <button class="ghost" id="reset">샘플로 초기화</button>
+  <a href="index.html">← 지표 대시보드</a>
+</header>
+<main>
+  <section class="grid2">
+    <div class="card brief">
+      <h2>☀️ 아침 브리핑 <span class="date" id="today"></span></h2>
+      <ul id="briefList"></ul>
+      <div class="wait"><b id="waitN">0</b><div><div>승인을 기다리는 콘텐츠</div><div class="note" style="color:#94A3B8">내가 확인하면 바로 발행해요</div></div></div>
+    </div>
+    <div class="card">
+      <h2>✅ 승인 대기열 <span class="sp"></span><span class="note">승인 → 발행 큐 / 반려 → 기획팀으로 되돌림</span></h2>
+      <div id="queue"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>🧑‍💼 AI 마케팅 팀 현황 <span class="sp"></span><span class="note" id="teamSum"></span></h2>
+    <div class="teams" id="teams"></div>
+  </section>
+
+  <section class="card">
+    <h2>🛑 루프를 멈추고 사람에게 묻는 상황</h2>
+    <div class="esc" id="esc"></div>
+  </section>
+
+  <section class="card">
+    <h2>📏 규칙 (에이전트가 항상 지키는 기준)</h2>
+    <div class="esc" id="rules"></div>
+    <p class="note">지금은 브라우저에만 저장되는 샘플이에요. 다음 단계에서 Supabase에 연결해 실제 에이전트가 이 대기열에 쌓도록 만들어요.</p>
+  </section>
+</main>
+<script>
+const KEY='flowboard.briefing.v1';
+const SAMPLE={
+  queue:[
+    {id:1,agent:'뉴스레터 작가',ch:'이메일',title:'12월 3주차 뉴스레터',body:'제목: 연말 전에 끝내는 마케팅 자동화 3가지\n\n안녕하세요, 이번 주는 반복 업무를 줄이는 방법을 정리했어요.\n1) 예약 발행 2) 주간 리포트 자동화 3) 댓글 분류\n자세한 내용은 아래 링크에서 확인하세요.',status:'pending'},
+    {id:2,agent:'SNS 발행 매니저',ch:'인스타그램',title:'릴스 캡션: 성과 좋은 콘텐츠 3개 소개',body:'이번 주 반응이 가장 좋았던 콘텐츠 3개를 모아봤어요 📈\n저장해두고 다음 기획에 참고하세요.\n#마케팅자동화 #1인기업 #콘텐츠기획',status:'pending'},
+    {id:3,agent:'댓글 답변 작가',ch:'유튜브 댓글',title:'댓글 답변 초안 12건 (일괄)',body:'"도구는 무엇을 쓰나요?" → 사용 중인 도구 목록 링크와 함께 안내\n"가격이 궁금해요" → 상담 신청 링크 안내\n※ 환불·불만성 댓글 2건은 제외하고 사람에게 올렸어요.',status:'pending'}
+  ],
+  teams:[
+    {n:1,name:'시장조사',list:[['트렌드 분석가','run'],['고객 리서처','run'],['경쟁사 모니터','run'],['주제 정리 담당','run'],['콘텐츠 기획자','wait']]},
+    {n:2,name:'콘텐츠 제작',list:[['콘텐츠 작가','run'],['이메일 작가','run'],['이미지·영상 디자이너','wait'],['성우','run'],['릴스 편집자','run']]},
+    {n:3,name:'발행',list:[['승인 담당','wait'],['SNS 발행 매니저','run'],['일정 매니저','run'],['채널 리사이저','run'],['발행 검수자','run']]},
+    {n:4,name:'이메일',list:[['뉴스레터 작가','wait'],['고객 분류 담당','run'],['자동 발송 담당','run'],['후속 연락 담당','run'],['고객 전환 매니저','run']]},
+    {n:5,name:'성과 분석',list:[['콘텐츠 분석가','run'],['매출 분석가','run'],['기획 반영 담당','run'],['전략 분석가','run'],['데이터 정리 담당','err']]},
+    {n:6,name:'댓글 답변',list:[['댓글 수집가','run'],['답변 작가','wait'],['문의 분류 담당','run'],['상담 연결 담당','run'],['보고 담당','run']]},
+    {n:7,name:'클로드코드 운영',list:[['고객관리 연결','run'],['캘린더 연결','run'],['SNS 연결','run'],['아침 브리핑 담당','run'],['작업 정리 담당','run']]}
+  ],
+  brief:[[3,'성과 낸 콘텐츠를 찾았어요'],[5,'오늘 발행 예정이에요'],[4,'다음 작업을 정리했어요'],[41,'댓글에 답했어요']],
+  esc:[['승인 없는 발행','승인 대기열에 없는 글은 절대 나가지 않아요'],['예산 결정 필요','광고비 변경은 항상 제게 물어요'],['답이 없는 질문','근거 자료가 없으면 지어내지 않고 올려요'],['방향과 다른 글','브랜드 방향과 어긋나면 멈춰요'],['같은 실수 반복','같은 오류 3회면 작업을 중단해요'],['끊어진 채널','API 연결 오류는 바로 알려요']],
+  rules:[['허용 범위','채널·주제·톤은 브랜드 문서 기준'],['예산','월 한도 초과 금지, 변경은 승인'],['승인 기준','신규 글·광고·환불 응대는 전부 사람 승인'],['금지 표현','과장·보장·비교 비방 문구 금지']]
+};
+let S=JSON.parse(localStorage.getItem(KEY)||'null')||structuredClone(SAMPLE);
+const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+const $=s=>document.querySelector(s);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function render(){
+  const pend=S.queue.filter(q=>q.status==='pending').length;
+  $('#today').textContent=new Date().toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'short'});
+  $('#waitN').textContent=pend;
+  $('#briefList').innerHTML=S.brief.map(([n,t])=>`<li><b>${n}</b><span>${esc(t)}</span></li>`).join('');
+  $('#queue').innerHTML=S.queue.map(q=>`
+    <div class="q ${q.status!=='pending'?'done':''}">
+      <div class="top"><span class="tag agent">${esc(q.agent)}</span><span class="tag ch">${esc(q.ch)}</span><b>${esc(q.title)}</b>
+        ${q.status==='approved'?'<span class="tag approved">승인됨 · 발행 큐</span>':''}${q.status==='rejected'?'<span class="tag rejected">반려됨</span>':''}</div>
+      ${q.editing?`<textarea rows="6" id="ed${q.id}">${esc(q.body)}</textarea>`:`<div class="body">${esc(q.body)}</div>`}
+      <div class="acts">${q.status==='pending'?(q.editing
+        ?`<button class="ok" data-a="saveedit" data-id="${q.id}">수정 저장</button><button class="ghost" data-a="cancel" data-id="${q.id}">취소</button>`
+        :`<button class="ok" data-a="approve" data-id="${q.id}">승인</button><button class="ghost" data-a="edit" data-id="${q.id}">수정</button><button class="bad" data-a="reject" data-id="${q.id}">반려</button>`)
+        :`<button class="ghost" data-a="undo" data-id="${q.id}">되돌리기</button>`}</div>
+    </div>`).join('')||'<p class="note">대기 중인 항목이 없어요.</p>';
+  const all=S.teams.flatMap(t=>t.list);
+  $('#teamSum').textContent=`에이전트 ${all.length}개 표시 · 작동 ${all.filter(a=>a[1]==='run').length} · 대기 ${all.filter(a=>a[1]==='wait').length} · 오류 ${all.filter(a=>a[1]==='err').length}`;
+  $('#teams').innerHTML=S.teams.map(t=>`<div class="team"><h3><i>${t.n}</i>${esc(t.name)}</h3><ul>${t.list.map(([a,s])=>`<li><span class="dot ${s}"></span>${esc(a)}</li>`).join('')}</ul></div>`).join('');
+  $('#esc').innerHTML=S.esc.map(([a,b])=>`<div><b>${esc(a)}</b><span class="note">${esc(b)}</span></div>`).join('');
+  $('#rules').innerHTML=S.rules.map(([a,b])=>`<div><b>${esc(a)}</b><span class="note">${esc(b)}</span></div>`).join('');
+}
+$('#queue').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const q=S.queue.find(x=>x.id==b.dataset.id);const a=b.dataset.a;
+  if(a==='approve')q.status='approved';
+  if(a==='reject')q.status='rejected';
+  if(a==='undo')q.status='pending';
+  if(a==='edit')q.editing=true;
+  if(a==='cancel')q.editing=false;
+  if(a==='saveedit'){q.body=document.getElementById('ed'+q.id).value;q.editing=false;}
+  save();render();
+});
+$('#reset').onclick=()=>{if(confirm('샘플 데이터로 되돌릴까요?')){S=structuredClone(SAMPLE);save();render();}};
+render();
+</script>
+</body>
+</html>

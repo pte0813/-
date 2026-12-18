@@ -1,0 +1,5 @@
+-- 4단계 이메일 팀 (Supabase "test" 프로젝트에 적용됨, 마이그레이션 flowboard_email_team)
+-- fb_contacts: 수신 동의(consent) + 구독(subscribed) 상태인 분만 발송 대상
+-- fb_campaigns: 뉴스레터(작성됨 → 테스트 확인 → 발송 완료)
+-- fb_sends: 발송 기록(캠페인·환영·테스트)
+-- fb_mail(token, op, payload): 서버 전용 RPC. 테이블은 RLS on + anon 권한 없음.

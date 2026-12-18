@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>플로우보드 · 이메일</title>
+<link rel="icon" href="logo.svg">
+<style>
+:root{--blue:#2563EB;--navy:#0F172A;--orange:#F97316;--bg:#E8ECF2;--line:#D5DCE6;--mute:#64748B;--ok:#16A34A;--warn:#D97706;--bad:#DC2626;--card:rgba(255,255,255,.94)}
+*{box-sizing:border-box}
+body{margin:0;color:var(--navy);font-family:Pretendard,'Noto Sans KR',system-ui,sans-serif;font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased;
+background:var(--bg) radial-gradient(#CBD3DF 1px,transparent 1px) 0 0/22px 22px;min-height:100vh}
+button,input,textarea,select{font:inherit;color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:24px 16px 60px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.top i{width:4px;align-self:stretch;background:var(--blue);border-radius:2px}
+.top h1{margin:0;font-size:24px;letter-spacing:-.5px}
+.top small{color:var(--mute);display:block}
+.sp{flex:1}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 12px;font-weight:800;cursor:pointer;font-size:13px;text-decoration:none;color:var(--navy);white-space:nowrap;display:inline-block}
+.btn:hover{border-color:#94A3B8}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}.btn.or{background:var(--orange);border-color:var(--orange);color:#fff}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}.btn.nav{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.ghost{background:transparent}.btn:disabled{opacity:.45;cursor:not-allowed}
+.card{background:var(--card);border:1px solid #fff;border-radius:16px;padding:16px;box-shadow:0 1px 2px rgba(15,23,42,.06),0 10px 24px rgba(15,23,42,.07)}
+.lab{font-size:12.5px;color:var(--mute);font-weight:800;margin:0 0 12px;display:flex;align-items:center;gap:6px}
+.lab:before{content:"";width:3px;height:11px;background:var(--navy);border-radius:2px}
+.lab .r{margin-left:auto;font-weight:700}
+.status{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:800;background:#fff;border:1px solid var(--line)}
+.pill .dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.pill.test .dot{background:var(--orange);animation:blink 1.4s infinite}
+.pill.warn{border-color:#FCD34D;background:#FFFBEB;color:#92400E}
+@keyframes blink{50%{opacity:.3}}
+.grid{display:grid;grid-template-columns:360px 1fr;gap:18px;align-items:start}
+@media(max-width:980px){.grid{grid-template-columns:1fr}.grid>.col:last-child{order:-1}}
+.col{display:flex;flex-direction:column;gap:18px;min-width:0}
+label.f{display:block;font-size:12.5px;font-weight:700;color:var(--mute);margin:10px 0 4px}
+.t{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fff}
+textarea.t{resize:vertical;min-height:90px}
+.t:focus{outline:2px solid rgba(37,99,235,.3);border-color:var(--blue)}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin-top:10px;background:#F8FAFC;border-radius:10px;padding:9px 10px}
+.chk input{margin-top:3px;accent-color:var(--blue)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.meta{font-size:12px;color:var(--mute)}
+.segs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.seg{background:#F8FAFC;border-radius:12px;padding:10px;text-align:center}
+.seg b{display:block;font-size:22px}
+.seg span{font-size:12px;color:var(--mute);font-weight:700}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.tag{font-size:12px;font-weight:700;color:var(--blue);background:#EFF6FF;border-radius:999px;padding:3px 9px}
+.camp{border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin-bottom:10px;background:#fff}
+.camp.sent{opacity:.75}
+.camp h3{margin:4px 0 4px;font-size:15px;letter-spacing:-.2px}
+.st{font-size:11.5px;font-weight:800;border-radius:6px;padding:2px 8px}
+.st.draft{background:#EFF6FF;color:var(--blue)}.st.sent{background:#F0FDF4;color:var(--ok)}.st.sending{background:#FFF7ED;color:var(--orange)}.st.failed{background:#FEF2F2;color:var(--bad)}.st.tested{background:#F5F3FF;color:#7C3AED}
+.act{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.empty{color:var(--mute);text-align:center;padding:24px 10px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:12px;color:var(--mute);font-weight:800;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:8px;border-bottom:1px solid #EEF1F5;vertical-align:middle}
+td.em{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs{font-size:11.5px;font-weight:800}
+.cs.subscribed{color:var(--ok)}.cs.unsubscribed{color:var(--mute)}.cs.bounced{color:var(--bad)}
+.x{border:0;background:none;color:#94A3B8;cursor:pointer;font-size:12px;font-weight:700;padding:2px 4px}
+.x:hover{color:var(--bad)}
+.tbl{overflow-x:auto}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;place-items:center;z-index:30;padding:16px}
+.modal.show{display:grid}
+.modal .card{width:100%;max-width:720px;max-height:92vh;overflow:auto}
+#prevTitle{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#prevTitle:before{display:inline-block;margin-right:6px;vertical-align:middle}
+.issue{display:inline-block;font-size:12px;font-weight:700;color:var(--bad);background:#FEF2F2;border-radius:6px;padding:3px 8px;margin:6px 6px 0 0}
+iframe{width:100%;height:65vh;border:1px solid var(--line);border-radius:12px;background:#fff}
+.note{font-size:12.5px;color:#92400E;background:#FFFBEB;border-radius:10px;padding:9px 11px;margin-top:10px;line-height:1.6}
+.login{position:fixed;inset:0;display:none;place-items:center;background:rgba(232,236,242,.85);backdrop-filter:blur(4px);z-index:40;padding:16px}
+.login.show{display:grid}.login form{width:100%;max-width:360px}
+.err{color:var(--bad);font-size:12px;min-height:18px;margin-top:6px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:10px;padding:10px 16px;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:.2s;z-index:50;max-width:calc(100% - 32px)}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <i></i>
+    <div><h1>이메일 팀</h1><small>뉴스레터 작가 → 고객 분류 → 자동 발송 → 환영·후속 메일</small></div>
+    <div class="sp"></div>
+    <a class="btn" href="/">승인 대기열</a>
+    <a class="btn" href="/flow">업무 흐름</a>
+    <span class="btn nav">이메일</span>
+  </div>
+
+  <div class="status" id="status"></div>
+
+  <div class="grid">
+    <div class="col">
+      <form class="card" id="addForm">
+        <p class="lab">고객 추가</p>
+        <label class="f" for="cText">한 줄에 한 명 · 이메일, 이름, 태그(| 로 구분)</label>
+        <textarea class="t" id="cText" placeholder="kim@example.com, 김민지, 단골|카페&#10;lee@example.com, 이도윤"></textarea>
+        <label class="f" for="cTags">모두에게 붙일 태그 (선택, 쉼표로 구분)</label>
+        <input class="t" id="cTags" placeholder="예: 12월 이벤트 신청자">
+        <label class="chk"><input type="checkbox" id="cConsent"><span>이 연락처들은 <b>광고성 정보 수신에 동의</b>했어요. (동의 없이 보내면 정보통신망법 위반이에요)</span></label>
+        <div class="row" style="margin-top:12px"><button class="btn pri" type="submit">등록</button><span class="meta" id="addMsg"></span></div>
+      </form>
+
+      <div class="card">
+        <p class="lab">고객 분류 담당 <span class="r meta">수신 동의 + 구독 중인 분만</span></p>
+        <div class="segs">
+          <div class="seg"><b id="sAll">0</b><span>전체 구독자</span></div>
+          <div class="seg"><b id="sNew">0</b><span>신규 14일</span></div>
+          <div class="seg"><b id="sNever">0</b><span>아직 못 받음</span></div>
+        </div>
+        <div class="tags" id="tagList"></div>
+      </div>
+
+      <form class="card" id="senderForm">
+        <p class="lab">발신자 정보 <span class="r meta">광고 메일 하단에 표시</span></p>
+        <label class="f" for="sName">발신자 이름(상호)</label><input class="t" id="sName" maxlength="100" placeholder="예: 플로우보드">
+        <label class="f" for="sAddr">주소 (선택)</label><input class="t" id="sAddr" maxlength="200">
+        <label class="f" for="sCont">연락처 (이메일 또는 전화)</label><input class="t" id="sCont" maxlength="100">
+        <div class="row" style="margin-top:12px"><button class="btn" type="submit">저장</button></div>
+      </form>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <p class="lab">뉴스레터 <span class="r"><button class="btn or" id="composeBtn">이번 주 승인 콘텐츠로 만들기</button></span></p>
+        <div id="camps"></div>
+        <div class="row"><button class="btn ghost" id="newBtn">+ 직접 쓰기</button></div>
+      </div>
+
+      <div class="card">
+        <p class="lab">고객 목록 <span class="r"><input class="t" id="q" placeholder="이메일·이름·태그 검색" style="padding:5px 9px;width:180px"></span></p>
+        <div class="tbl"><table><thead><tr><th>이메일</th><th>이름</th><th>태그</th><th>상태</th><th>최근 발송</th><th></th></tr></thead><tbody id="contacts"></tbody></table></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="edit"><form class="card" id="editForm">
+  <p class="lab" id="editTitle">뉴스레터 편집</p>
+  <input type="hidden" id="eId">
+  <label class="f" for="eSub">제목 <span class="meta">— 앞에 "(광고)"가 자동으로 붙어요</span></label><input class="t" id="eSub" maxlength="120" required>
+  <label class="f" for="ePre">미리보기 문구 (받은편지함에 보이는 한 줄)</label><input class="t" id="ePre" maxlength="150">
+  <label class="f" for="eBody">본문 <span class="meta">— 빈 줄로 문단, "## "로 소제목</span></label><textarea class="t" id="eBody" style="min-height:300px" required></textarea>
+  <label class="f" for="eSeg">보낼 대상</label><select class="t" id="eSeg"></select>
+  <div class="row" style="margin-top:8px"><span class="meta" id="eCount"></span></div>
+  <div class="act"><button class="btn pri" type="submit">저장</button><button class="btn ghost" type="button" data-close>닫기</button></div>
+</form></div>
+
+<div class="modal" id="prev"><div class="card">
+  <p class="lab" id="prevTitle">미리 보기</p>
+  <iframe id="frame" sandbox="" title="뉴스레터 미리 보기"></iframe>
+  <div class="act"><button class="btn ghost" data-close>닫기</button></div>
+</div></div>
+
+<div class="modal" id="sendM"><form class="card" id="sendForm" style="max-width:480px">
+  <p class="lab">실제 발송</p>
+  <p id="sendInfo" style="margin:0 0 8px"></p>
+  <label class="f" for="sendOk">확인을 위해 <b>발송</b>이라고 입력해 주세요</label><input class="t" id="sendOk" autocomplete="off">
+  <div class="act"><button class="btn or" type="submit">보내기</button><button class="btn ghost" type="button" data-close>취소</button></div>
+</form></div>
+
+<div class="login" id="login"><form class="card" id="loginForm">
+  <p class="lab">플로우보드 로그인</p><input class="t" id="pw" type="password" autocomplete="current-password" placeholder="비밀번호" required>
+  <div class="err" id="loginErr"></div><button class="btn pri" style="width:100%">들어가기</button>
+</form></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2800); }
+let S = null;
+async function api(body) {
+  const r = await fetch('/api/mail', { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { $('#login').classList.add('show'); throw new Error('login'); }
+  if (!r.ok) throw new Error(j.error || '오류 ' + r.status);
+  return j;
+}
+const SEG = { all: '전체 구독자', new: '신규(14일 이내)', never: '아직 한 통도 못 받은 분' };
+const segName = (s) => (s && s.type === 'tag' ? '태그: ' + (s.tags || []).join(', ') : SEG[(s && s.type) || 'all']);
+const segCount = (s) => (s.type === 'tag' ? (S.tags[s.tags[0]] || 0) : S.segs[s.type] || 0);
+const day = (iso) => (iso ? new Date(iso).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' }) : '-');
+
+async function load() { try { S = await api(); $('#login').classList.remove('show'); render(); } catch (e) { if (e.message !== 'login') toast(e.message); } }
+function render() {
+  const live = S.mode === 'live', sd = S.sender || {};
+  $('#status').innerHTML = `<span class="pill ${live ? '' : 'test'}"><span class="dot"></span>${live ? '실제 발송 모드' : '테스트 모드 · 모든 메일이 ' + esc(S.testTo.replace(/(.{2}).*(@.*)/, '$1***$2')) + '로만 가요'}</span>
+    <span class="pill">발신: ${esc(S.from)}</span>
+    ${S.ready ? '' : '<span class="pill warn">RESEND_API_KEY 없음</span>'}
+    ${!sd.sender_name || !sd.sender_contact ? '<span class="pill warn">발신자 정보를 입력해 주세요</span>' : ''}
+    ${S.night ? '<span class="pill warn">지금은 야간(21~08시) — 광고 메일 발송 불가</span>' : ''}`;
+  $('#sAll').textContent = S.segs.all; $('#sNew').textContent = S.segs.new; $('#sNever').textContent = S.segs.never;
+  $('#tagList').innerHTML = Object.entries(S.tags).sort((a, b) => b[1] - a[1]).map(([t, n]) => `<span class="tag">#${esc(t)} ${n}</span>`).join('') || '<span class="meta">태그가 아직 없어요</span>';
+  if (document.activeElement.form !== $('#senderForm')) { $('#sName').value = sd.sender_name || ''; $('#sAddr').value = sd.sender_address || ''; $('#sCont').value = sd.sender_contact || ''; }
+  $('#composeBtn').textContent = `이번 주 승인 콘텐츠로 만들기 (${S.approved}건)`;
+  $('#composeBtn').disabled = !S.approved;
+
+  $('#camps').innerHTML = S.campaigns.length ? S.campaigns.map((c) => {
+    const st = c.status === 'draft' && c.test_sent_at ? 'tested' : c.status;
+    const stTxt = { draft: '작성됨', tested: '테스트 확인', sending: '발송 중', sent: `발송 완료 · ${c.recipients}명`, failed: '발송 실패' }[st];
+    const n = c.status === 'draft' ? segCount(c.segment) : c.recipients;
+    return `<div class="camp ${c.status}" data-id="${c.id}">
+      <div class="row"><span class="st ${st}">${stTxt}</span><span class="meta">${segName(c.segment)} · ${c.status === 'draft' ? '대상 ' + n + '명' : day(c.sent_at)} · ${c.source === 'ai' ? 'AI 작성' : c.source === 'manual' ? '직접 작성' : '템플릿'}</span></div>
+      <h3>(광고) ${esc(c.subject)}</h3><div class="meta">${esc(c.preheader)}</div>
+      ${c.status === 'draft' && (c.issues || []).length ? c.issues.map((i) => `<span class="issue">${esc(i)}</span>`).join('') : ''}
+      ${c.error ? `<div class="note">${esc(c.error)}</div>` : ''}
+      <div class="act"><button class="btn" data-a="preview">미리 보기</button>
+      ${c.status === 'draft' ? `<button class="btn" data-a="edit">편집</button><button class="btn pri" data-a="test">테스트 발송</button>
+        <button class="btn or" data-a="send" ${live ? '' : 'disabled title="테스트 모드에서는 실제 발송이 막혀 있어요"'}>실제 발송</button><button class="btn ghost" data-a="del">삭제</button>` : ''}</div>
+    </div>`;
+  }).join('') + (live ? '' : '<div class="note">지금은 테스트 모드라 <b>실제 발송</b> 버튼이 잠겨 있어요. Resend에서 발신 도메인을 인증한 뒤 Vercel 환경변수 MAIL_FROM을 그 도메인 주소로, MAIL_MODE를 live로 바꾸면 열려요.</div>')
+    : '<div class="empty">아직 뉴스레터가 없어요. 위 버튼으로 이번 주 승인 콘텐츠를 모아 한 통으로 만들어 보세요.</div>';
+  renderContacts();
+}
+function renderContacts() {
+  const q = $('#q').value.trim().toLowerCase();
+  const list = S.contacts.filter((c) => !q || (c.email + ' ' + c.name + ' ' + c.tags.join(' ')).toLowerCase().includes(q));
+  $('#contacts').innerHTML = list.length ? list.slice(0, 200).map((c) => `<tr data-id="${c.id}">
+    <td class="em" title="${esc(c.email)}">${esc(c.email)}</td><td>${esc(c.name)}</td>
+    <td>${c.tags.map((t) => `<span class="tag">#${esc(t)}</span>`).join(' ')}</td>
+    <td><span class="cs ${c.status}">${{ subscribed: '구독 중', unsubscribed: '수신거부', bounced: '반송' }[c.status]}</span></td>
+    <td class="meta">${day(c.last_sent_at)}</td>
+    <td style="white-space:nowrap">${c.status === 'subscribed' ? '<button class="x" data-a="unsub">수신거부 처리</button>' : ''}<button class="x" data-a="cdel">삭제</button></td></tr>`).join('')
+    : `<tr><td colspan="6" class="empty">${S.contacts.length ? '검색 결과가 없어요' : '아직 고객이 없어요. 왼쪽에서 수신 동의한 연락처를 넣어 주세요.'}</td></tr>`;
+}
+$('#q').oninput = renderContacts;
+
+$('#addForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const r = await api({ action: 'contacts_import', text: $('#cText').value, tags: $('#cTags').value.split(',').map((x) => x.trim()).filter(Boolean), consent: $('#cConsent').checked });
+    toast(`${r.count}명을 등록했어요${r.welcome.sent ? ` · 환영 메일 ${r.welcome.sent}통 발송` : r.welcome.skipped ? ' · 테스트 모드라 환영 메일은 보내지 않았어요' : ''}`);
+    $('#cText').value = ''; $('#cTags').value = ''; $('#cConsent').checked = false; load();
+  } catch (x) { if (x.message !== 'login') toast(x.message); }
+});
+$('#senderForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try { await api({ action: 'sender_save', sender_name: $('#sName').value, sender_address: $('#sAddr').value, sender_contact: $('#sCont').value }); toast('발신자 정보를 저장했어요'); $('#sName').blur(); load(); } catch (x) { toast(x.message); }
+});
+$('#composeBtn').onclick = async () => {
+  const b = $('#composeBtn'); b.disabled = true; b.textContent = '뉴스레터 작가가 쓰는 중…';
+  try { const r = await api({ action: 'compose' }); toast('뉴스레터 초안을 만들었어요'); await load(); openEdit(r.campaign); } catch (x) { toast(x.message); load(); }
+};
+$('#newBtn').onclick = () => openEdit({ id: '', subject: '', preheader: '', body: '', segment: { type: 'all' } });
+
+function segOptions(cur) {
+  const opts = [['all', '전체 구독자', S.segs.all], ['new', '신규(14일 이내)', S.segs.new], ['never', '아직 한 통도 못 받은 분', S.segs.never]]
+    .map(([v, l, n]) => `<option value="${v}" ${cur.type === v ? 'selected' : ''}>${l} (${n}명)</option>`);
+  Object.entries(S.tags).forEach(([t, n]) => opts.push(`<option value="tag:${esc(t)}" ${cur.type === 'tag' && cur.tags[0] === t ? 'selected' : ''}>태그 #${esc(t)} (${n}명)</option>`));
+  return opts.join('');
+}
+const readSeg = () => { const v = $('#eSeg').value; return v.startsWith('tag:') ? { type: 'tag', tags: [v.slice(4)] } : { type: v }; };
+function openEdit(c) {
+  $('#editTitle').textContent = c.id ? '뉴스레터 편집' : '뉴스레터 직접 쓰기';
+  $('#eId').value = c.id; $('#eSub').value = c.subject; $('#ePre').value = c.preheader; $('#eBody').value = c.body;
+  $('#eSeg').innerHTML = segOptions(c.segment || { type: 'all' }); $('#eCount').textContent = `보낼 대상 ${segCount(readSeg())}명`;
+  $('#edit').classList.add('show'); $('#eSub').focus();
+}
+$('#eSeg').onchange = () => { $('#eCount').textContent = `보낼 대상 ${segCount(readSeg())}명`; };
+$('#editForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try { await api({ action: 'campaign_save', id: $('#eId').value, subject: $('#eSub').value.replace(/^\(광고\)\s*/, ''), preheader: $('#ePre').value, body: $('#eBody').value, segment: readSeg() }); $('#edit').classList.remove('show'); toast('저장했어요'); load(); }
+  catch (x) { toast(x.message); }
+});
+document.querySelectorAll('[data-close]').forEach((b) => { b.onclick = () => b.closest('.modal').classList.remove('show'); });
+document.querySelectorAll('.modal').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) m.classList.remove('show'); }));
+
+let sendId = null;
+$('#camps').onclick = async (e) => {
+  const box = e.target.closest('.camp'), a = e.target.dataset.a; if (!box || !a) return;
+  const c = S.campaigns.find((x) => x.id === box.dataset.id);
+  if (a === 'edit') return openEdit(c);
+  if (a === 'del' && e.target.dataset.armed !== '1') { e.target.dataset.armed = '1'; e.target.textContent = '정말 삭제?'; setTimeout(() => { e.target.dataset.armed = ''; e.target.textContent = '삭제'; }, 3000); return; }
+  if (a === 'send') { sendId = c.id; $('#sendInfo').innerHTML = `<b>(광고) ${esc(c.subject)}</b><br>${segName(c.segment)} <b>${segCount(c.segment)}명</b>에게 보내요. 보낸 뒤에는 취소할 수 없어요.`; $('#sendOk').value = ''; $('#sendM').classList.add('show'); $('#sendOk').focus(); return; }
+  e.target.disabled = true;
+  try {
+    if (a === 'preview') { const r = await api({ action: 'preview', id: c.id }); $('#prevTitle').textContent = r.subject; $('#frame').srcdoc = r.html; $('#prev').classList.add('show'); }
+    if (a === 'test') { const r = await api({ action: 'test_send', id: c.id }); toast(`테스트 메일을 보냈어요 → ${r.to}`); }
+    if (a === 'del') { await api({ action: 'campaign_delete', id: c.id }); toast('삭제했어요'); }
+  } catch (x) { toast(x.message); }
+  e.target.disabled = false; load();
+};
+$('#sendForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = e.submitter; btn.disabled = true; btn.textContent = '보내는 중…';
+  try { const r = await api({ action: 'send', id: sendId, confirm: $('#sendOk').value.trim() }); $('#sendM').classList.remove('show'); toast(`${r.sent}통 발송${r.failed ? ` · ${r.failed}통 실패` : ''}`); }
+  catch (x) { toast(x.message); }
+  btn.disabled = false; btn.textContent = '보내기'; load();
+});
+$('#contacts').onclick = async (e) => {
+  const tr = e.target.closest('tr'), a = e.target.dataset.a; if (!tr || !a) return;
+  if (e.target.dataset.armed !== '1') { e.target.dataset.armed = '1'; const t = e.target.textContent; e.target.textContent = '확인?'; setTimeout(() => { e.target.dataset.armed = ''; e.target.textContent = t; }, 3000); return; }
+  try {
+    if (a === 'unsub') await api({ action: 'contact_update', id: tr.dataset.id, status: 'unsubscribed' });
+    if (a === 'cdel') await api({ action: 'contact_delete', id: tr.dataset.id });
+    load();
+  } catch (x) { toast(x.message); }
+};
+$('#loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault(); $('#loginErr').textContent = '';
+  const r = await fetch('/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: $('#pw').value }) });
+  if (r.ok) { $('#pw').value = ''; load(); } else $('#loginErr').textContent = '비밀번호가 맞지 않아요.';
+});
+load();
+</script>
+</body>
+</html>

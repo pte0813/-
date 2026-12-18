@@ -33,5 +33,11 @@
       "path": "/api/hub",
       "schedule": "50 23 * * *"
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/rules",
+      "destination": "/api/state"
+    }
   ]
 }

@@ -1,0 +1,3 @@
+-- 7단계 클로드코드 팀 (Supabase "test" 프로젝트에 적용됨, 마이그레이션 flowboard_ops_team, flowboard_ops_team_fix_worklog)
+-- fb_ops(token, op, payload): worklog(날짜×담당 작업 수 + 최근 기록), crm(구독자 + 명부에 없는 문의 고객),
+--   asker_to_contact(문의 고객 → 명부, 광고 동의 전이라 consent=false), cfg_get / cfg_set(brief_email, brief_last_sent)

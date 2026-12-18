@@ -37,6 +37,20 @@ async function db(op, payload = {}) {
   return text ? JSON.parse(text) : null;
 }
 
+// 발행 일정용 RPC (fb_call2)
+async function db2(op, payload = {}) {
+  const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_KEY, t = process.env.FB_DB_TOKEN;
+  if (!url || !key || !t) throw new Error('DB 환경변수가 없어요.');
+  const r = await fetch(`${url}/rest/v1/rpc/fb_call2`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', apikey: key, authorization: `Bearer ${key}` },
+    body: JSON.stringify({ p_token: t, p_op: op, p_payload: payload }),
+  });
+  const text = await r.text();
+  if (!r.ok) throw new Error(`DB 오류(${r.status}): ${text.slice(0, 200)}`);
+  return text ? JSON.parse(text) : null;
+}
+
 async function log(agent, kind, message, ref_id) {
   try { await db('event_add', { agent, kind, message, ref_id }); } catch (_) { /* 기록 실패는 흐름을 막지 않음 */ }
 }
@@ -95,4 +109,4 @@ function send(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
-module.exports = { COOKIE, token, safeEq, isAuthed, db, log, ai, aiAvailable, extractJson, body, send };
+module.exports = { COOKIE, token, safeEq, isAuthed, db, db2, log, ai, aiAvailable, extractJson, body, send };

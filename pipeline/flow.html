@@ -205,7 +205,7 @@ button,input{font:inherit;color:inherit}
 
     <div class="bottom">
       <div class="card" id="n-daily"><p class="lab">매일 아침 보는 것</p>
-        <div class="icons"><div><b id="dMade">0</b>오늘 만든 초안</div><div><b id="dWait">0</b>승인 대기</div><div><b id="dOk">0</b>승인 완료</div><div><b id="dTopics">0</b>주제</div></div></div>
+        <div class="icons"><div><b id="dMade">0</b>오늘 만든 초안</div><div><b id="dWait">0</b>승인 대기</div><div><b id="dSch">0</b>발행 예정</div><div><b id="dPub">0</b>발행 완료</div></div></div>
       <div class="card" id="n-human"><p class="lab">사람이 정하는 곳<span class="r" style="color:var(--wait)" id="humanTag"></span></p>
         <div class="human"><div id="hApprove"><b id="hA">0</b>내 승인</div><div><b>-</b>상담 고객</div><div id="hRevise"><b id="hR">0</b>반려·수정</div></div></div>
       <div class="card dark brief" id="n-brief"><p class="lab">아침 브리핑<span class="r" id="briefTime"></span></p>
@@ -244,7 +244,7 @@ button,input{font:inherit;color:inherit}
 const TEAMS = [
   { id: 't1', name: '시장조사', color: '#F97316', agents: [['트렌드 분석기'], ['고객 리서처'], ['경쟁사 모니터'], ['주제 정리 담당', '시장조사'], ['콘텐츠 기획자', '기획']] },
   { id: 't2', name: '콘텐츠 제작', color: '#3B82F6', agents: [['콘텐츠 작가', '작가'], ['이메일 작가'], ['이미지·영상 디자이너'], ['성우'], ['말투 편집자', '검수']] },
-  { id: 't3', name: '발행', color: '#22C55E', agents: [['승인 담당', '승인'], ['SNS 발행 매니저'], ['일정 매니저'], ['채널 리사이저'], ['발행 검수자']] },
+  { id: 't3', name: '발행', color: '#22C55E', agents: [['승인 담당', '승인'], ['SNS 발행 매니저', '발행'], ['일정 매니저', '일정'], ['채널 리사이저', '리사이저'], ['발행 검수자', '발행검수']] },
   { id: 't4', name: '이메일', color: '#A855F7', agents: [['뉴스레터 작가'], ['고객 분류 담당'], ['자동 발송 담당'], ['후속 연락 담당'], ['고객 전환 매니저']] },
   { id: 't5', name: '성과 분석', color: '#EC4899', agents: [['콘텐츠 분석가'], ['매출 분석가'], ['기획 반영 담당'], ['전략 분석가'], ['데이터 정리 담당']] },
   { id: 't6', name: '댓글 답변', color: '#06B6D4', agents: [['댓글 수집가'], ['답변 작가'], ['문의 분류 담당'], ['상담 연결 담당'], ['보고 담당']] },
@@ -412,11 +412,15 @@ function renderLive() {
   $('#brandTxt').textContent = r.brand_name ? `${r.brand_name} · 예산 미설정` : '';
 
   // 하단
-  $('#dMade').textContent = made; $('#dWait').textContent = pend; $('#dOk').textContent = ok; $('#dTopics').textContent = T.length;
+  const SC = S.schedule || [], nowT = Date.now();
+  const dueN = SC.filter((x) => x.status === 'scheduled' && new Date(x.scheduled_at) <= nowT).length;
+  const heldN = SC.filter((x) => x.status === 'held').length, pubN = SC.filter((x) => x.status === 'published').length;
+  const todayPub = SC.filter((x) => x.status === 'scheduled' && today(x.scheduled_at)).length;
+  $('#dMade').textContent = made; $('#dWait').textContent = pend; $('#dSch').textContent = SC.filter((x) => x.status === 'scheduled').length; $('#dPub').textContent = pubN;
   $('#hA').textContent = pend; $('#hR').textContent = rej; $('#hApprove').classList.toggle('on', pend > 0); $('#humanTag').textContent = pend ? '확인 필요' : '';
   $('#briefNum').textContent = pend;
   $('#briefTime').textContent = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
-  $('#briefList').innerHTML = [`오늘 초안 ${made}개를 만들었어요`, `승인 완료 ${ok}개 · 반려 ${rej}개`, failed ? `실패한 주제 ${failed}개 — 다시 실행이 필요해요` : '실패한 작업이 없어요', S.ai ? 'AI 작가가 연결돼 있어요' : 'AI 미연결 — 템플릿 초안으로 동작 중'].map((x) => `<li>${esc(x)}</li>`).join('');
+  $('#briefList').innerHTML = [`오늘 초안 ${made}개를 만들었어요`, `오늘 발행 예정 ${todayPub}개${dueN ? ` · 지금 올릴 차례 ${dueN}개` : ''}`, `승인 완료 ${ok}개 · 반려 ${rej}개${heldN ? ` · 발행 보류 ${heldN}개` : ''}`, failed ? `실패한 주제 ${failed}개 — 다시 실행이 필요해요` : '실패한 작업이 없어요', S.ai ? 'AI 작가가 연결돼 있어요' : 'AI 미연결 — 템플릿 초안으로 동작 중'].map((x) => `<li>${esc(x)}</li>`).join('');
   $('#st1').classList.toggle('on', pend > 0); $('#st2').classList.toggle('on', rej > 0); $('#st5').classList.toggle('on', failed > 0); $('#st6').classList.toggle('on', badRepeat >= 2);
   document.querySelectorAll('.stops div').forEach((d) => { d.querySelector('.dot').className = 'dot' + (d.classList.contains('on') ? ' r' : ''); });
 
@@ -433,11 +437,20 @@ function renderLive() {
   recent.slice().reverse().forEach((e) => { const id = agentByEv[EV_ALIAS[e.agent] || e.agent]; if (id) setAgent(id, e.kind === 'error' ? 'err' : 'done'); });
   if (T.some((t) => t.status === 'drafting')) { setAgent(agentByEv['기획'], 'run'); setAgent(agentByEv['작가'], 'run'); }
   if (pend) setAgent(agentByEv['승인'], 'wait');
+  if (SC.some((x) => x.status === 'scheduled')) setAgent(agentByEv['일정'], 'done');
+  if (heldN) setAgent(agentByEv['발행검수'], 'err');
+  if (dueN) setAgent(agentByEv['발행'], 'wait');
+  if (SC.some((x) => x.status === 'failed')) setAgent(agentByEv['발행'], 'err');
   if (failed) setAgent(agentByEv['작가'], 'err');
   active = new Set(T.some((t) => t.status === 'drafting') ? ['p12', 'hub'] : []);
-  waiting = new Set(pend ? ['p23', 'human'] : []);
+  waiting = new Set(pend || dueN ? ['p23', 'human'] : []);
+  if (dueN) waiting.add('in');
   if (recent.length) { active.add('agent'); active.add('hub'); }
-  document.querySelectorAll('.chn').forEach((c) => c.classList.remove('on'));
+  const CHID = { instagram: 'IG', threads: 'TH', blog: 'NB' };
+  const dueCh = new Set(SC.filter((x) => x.status === 'scheduled' && new Date(x.scheduled_at) <= nowT).map((x) => CHID[x.channel]));
+  document.querySelectorAll('.chn').forEach((c) => c.classList.toggle('on', dueCh.has(c.id.slice(3))));
+  $('#st1').classList.toggle('on', pend > 0 || dueN > 0);
+  $('#st1 .dot').className = 'dot' + ($('#st1').classList.contains('on') ? ' r' : '');
   applyEdges(); refreshTeams();
 }
 function timeAgo(iso) { const d = (Date.now() - new Date(iso)) / 1000; return d < 60 ? '방금' : d < 3600 ? Math.floor(d / 60) + '분 전' : Math.floor(d / 3600) + '시간 전'; }
@@ -450,7 +463,7 @@ const RUN_STEPS = [
   { a: ['기획'], e: ['hub', 'p12'], msg: '기획 에이전트가 각도를 잡는 중' },
   { a: ['작가'], e: ['p12', 'agent'], msg: '채널별 초안 작성 중' },
   { a: ['검수'], e: ['rules', 'agent'], msg: '규칙 검수 중' },
-  { a: ['승인'], e: ['p23', 'human', 'out'], msg: '승인 대기열에 등록' },
+  { a: ['승인'], e: ['p23', 'human', 'out'], msg: '승인 대기열에 등록 — 승인하면 발행 팀이 예약해요' },
 ];
 const DEMO_STEPS = [
   { ids: ['t1-a0', 't1-a1'], e: ['in', 'side', 'hub'], ch: ['YT', 'TT'], msg: '트렌드·고객 반응 수집' },

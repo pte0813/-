@@ -1,6 +1,7 @@
 // 승인 · 반려 · 직접 수정 · AI 재작성(피드백 반영)
 const { isAuthed, db, log, send, body } = require('./_lib');
 const { CHANNELS, write, check } = require('./_agents');
+const { scheduleDraft } = require('./publish');
 
 module.exports = async (req, res) => {
   if (!isAuthed(req)) return send(res, 401, { error: '로그인이 필요해요.' });
@@ -16,7 +17,9 @@ module.exports = async (req, res) => {
     if (b.action === 'approve') {
       const r = await db('draft_review', { id: d.id, status: 'approved' });
       await log('승인', 'ok', `${label} 초안 승인 — 발행 팀으로 넘어가요`, d.topic_id);
-      return send(res, 200, { draft: r });
+      let item = null;
+      try { item = await scheduleDraft(d.id, rules); } catch (e) { await log('일정', 'error', `예약 실패: ${e.message}`.slice(0, 300), d.topic_id); }
+      return send(res, 200, { draft: r, schedule: item });
     }
     if (b.action === 'reject') {
       const r = await db('draft_review', { id: d.id, status: 'rejected', feedback: String(b.feedback || '') });

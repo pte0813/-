@@ -93,6 +93,21 @@ input.t:focus,textarea.t:focus{outline:2px solid rgba(37,99,235,.3);border-color
 .ev span{color:#E2E8F0;min-width:0;word-break:break-word}
 details summary{cursor:pointer;font-weight:800;font-size:12px;color:var(--mute);list-style:none}
 details summary::-webkit-details-marker{display:none}
+/* publish */
+.day{font-size:12px;font-weight:800;color:var(--mute);margin:14px 0 6px}
+.day:first-child{margin-top:0}
+.pub{display:grid;grid-template-columns:58px 1fr;gap:10px;align-items:start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#fff}
+.pub.due{border-color:var(--orange);box-shadow:0 0 0 3px rgba(249,115,22,.15);animation:duep 1.6s infinite}
+@keyframes duep{50%{box-shadow:0 0 0 6px rgba(249,115,22,.06)}}
+.pub.held{border-color:#FCA5A5;background:#FFFBFB}
+.pub.published{opacity:.7}
+.pub time{font-weight:900;font-size:15px;font-variant-numeric:tabular-nums}
+.pub time small{display:block;font-size:11px;color:var(--mute);font-weight:700}
+.pub .pt{font-weight:800;margin:3px 0 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ps{font-size:11px;font-weight:800;border-radius:6px;padding:2px 7px}
+.ps.scheduled{background:#EFF6FF;color:var(--blue)}.ps.due{background:#FFF7ED;color:var(--orange)}.ps.held{background:#FEF2F2;color:var(--bad)}.ps.published{background:#F0FDF4;color:var(--ok)}.ps.failed{background:#FEF2F2;color:var(--bad)}
+.pub .pane2:empty{display:none}
+.pub .pane2{margin-top:8px}
 /* login */
 .login{position:fixed;inset:0;display:none;place-items:center;background:rgba(232,236,242,.85);backdrop-filter:blur(4px);z-index:20;padding:16px}
 .login.show{display:grid}
@@ -106,7 +121,7 @@ details summary::-webkit-details-marker{display:none}
 <div class="wrap">
   <div class="top">
     <i></i>
-    <div><h1>콘텐츠 파이프라인</h1><small>주제 → 기획 → 채널별 초안 → 규칙 검수 → 승인 대기열</small></div>
+    <div><h1>콘텐츠 파이프라인</h1><small>주제 → 기획 → 채널별 초안 → 규칙 검수 → 승인 → 발행 예약</small></div>
     <div class="sp"></div>
     <span class="pill" id="aiPill"><span class="dot"></span><span id="aiTxt">AI 확인 중</span></span>
     <a class="btn" href="/flow" style="text-decoration:none;background:var(--navy);color:#fff;border-color:var(--navy)">업무 흐름 보기</a>
@@ -170,6 +185,10 @@ details summary::-webkit-details-marker{display:none}
           <button data-f="rejected">반려 <span id="nR">0</span></button>
         </div>
         <div id="queue"></div>
+      </div>
+      <div class="card" id="pubCard">
+        <p class="lab">발행 일정 <span class="meta" id="pubSub" style="margin-left:auto;font-weight:700"></span></p>
+        <div id="pubList"></div>
       </div>
       <div class="card dark">
         <p class="lab">에이전트 활동 기록</p>
@@ -250,10 +269,11 @@ function render() {
       ${d.status === 'revising' ? '<div class="fb">재작성 중이에요…</div>' : d.status === 'pending' ? `
       <div class="act"><button class="btn ok" data-a="approve">승인</button><button class="btn" data-a="edit">직접 수정</button>
         <button class="btn" data-a="revise">AI에 다시 쓰기</button><button class="btn" data-a="reject">반려</button><button class="btn ghost" data-a="copy">복사</button></div>
-      <div class="pane"></div>` : `<div class="act"><button class="btn ghost" data-a="copy">복사</button></div>`}
+      <div class="pane"></div>` : `<div class="act"><button class="btn ghost" data-a="copy">복사</button>${d.status === 'approved' && !(S.schedule || []).some((x) => x.draft_id === d.id) ? '<button class="btn" data-a="sched">발행 예약</button>' : ''}</div>`}
     </div>`;
   }).join('') : `<div class="empty">${filter === 'pending' ? '승인을 기다리는 초안이 없어요. 왼쪽에서 주제를 넣어 보세요.' : '해당 초안이 없어요.'}</div>`;
 
+  renderPub();
   $('#events').innerHTML = S.events.length ? S.events.slice(0, 25).map((e) => `
     <div class="ev ${e.kind}"><time>${new Date(e.created_at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}</time><b>${esc(e.agent)}</b><span>${esc(e.message)}</span></div>`).join('')
     : '<div class="empty" style="color:#94A3B8">기록이 없어요.</div>';
@@ -327,10 +347,11 @@ $('#queue').onclick = async (e) => {
     return;
   }
   if (a === 'close') { pane.innerHTML = ''; return; }
+  if (a === 'sched') { try { await api('/api/publish', { method: 'POST', body: { action: 'schedule', draft_id: id } }); toast('발행 예약했어요'); } catch (err) { toast(err.message); } load(); return; }
   const btn = e.target; if (!a) return;
   btn.disabled = true;
   try {
-    if (a === 'approve') { await api('/api/review', { method: 'POST', body: { id, action: 'approve' } }); toast('승인했어요'); }
+    if (a === 'approve') { const r = await api('/api/review', { method: 'POST', body: { id, action: 'approve' } }); toast(r.schedule ? (r.schedule.status === 'held' ? '승인했어요 · 발행 검수에서 보류됐어요' : '승인했어요 · ' + new Date(r.schedule.scheduled_at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' 발행 예약') : '승인했어요'); }
     if (a === 'doReject') { await api('/api/review', { method: 'POST', body: { id, action: 'reject', feedback: pane.querySelector('[data-k=fb]').value } }); toast('반려했어요'); }
     if (a === 'saveEdit') {
       const t = pane.querySelector('[data-k=title]');
@@ -344,6 +365,63 @@ $('#queue').onclick = async (e) => {
     }
   } catch (err) { toast(err.message); }
   stageOn(null); load();
+};
+
+const APP = { instagram: 'https://www.instagram.com/', threads: 'https://www.threads.net/', blog: 'https://blog.naver.com/', newsletter: '' };
+function pubState(p) { return p.status === 'scheduled' && new Date(p.scheduled_at) <= new Date() ? 'due' : p.status; }
+const PS = { scheduled: '예약됨', due: '지금 올릴 차례', held: '검수 보류', published: '발행 완료', failed: '자동 발행 실패' };
+function renderPub() {
+  const list = (S.schedule || []).slice().sort((a, b) => new Date(a.scheduled_at) - new Date(b.scheduled_at));
+  const due = list.filter((p) => pubState(p) === 'due').length, held = list.filter((p) => p.status === 'held').length;
+  $('#pubSub').textContent = list.length ? `예약 ${list.filter((p) => p.status === 'scheduled').length} · 지금 차례 ${due} · 보류 ${held}` : '';
+  if (!list.length) { $('#pubList').innerHTML = '<div class="empty">승인한 초안은 일정 매니저가 채널별 추천 시간에 자동으로 예약해요.</div>'; return; }
+  let lastDay = '';
+  $('#pubList').innerHTML = list.map((p) => {
+    const t = new Date(p.scheduled_at), st = pubState(p);
+    const day = t.toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'short' });
+    const head = day !== lastDay ? `<div class="day">${day}</div>` : ''; lastDay = day;
+    const bad = (p.checks || []).filter((c) => c.level !== 'ok');
+    return head + `<div class="pub ${st}" data-pid="${p.id}">
+      <time>${t.toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false })}<small>${p.mode === 'auto' ? '자동' : '직접 게시'}</small></time>
+      <div style="min-width:0"><div class="row" style="gap:6px"><span class="ch ${p.channel}">${CH[p.channel]}</span><span class="ps ${st}">${PS[st]}</span></div>
+        <div class="pt">${esc(p.title || p.final_text.split('\n')[0])}</div>
+        ${bad.length ? `<div class="checks">${bad.map((c) => `<span class="${c.level}">${esc(c.msg)}</span>`).join('')}</div>` : ''}
+        ${p.error ? `<div class="fb">${esc(p.error)}</div>` : ''}
+        ${p.post_url && /^https?:/.test(p.post_url) ? `<a class="meta" href="${esc(p.post_url)}" target="_blank" rel="noopener">게시물 보기 ↗</a>` : ''}
+        ${st === 'published' ? '' : `<div class="act">
+          <button class="btn ${st === 'due' ? 'or' : ''}" data-p="kit">${st === 'due' ? '발행 키트 열기' : st === 'held' ? '글 고치기' : '미리 보기'}</button>
+          <button class="btn" data-p="time">시간 변경</button><button class="btn ghost" data-p="cancel">취소</button></div><div class="pane2"></div>`}
+      </div></div>`;
+  }).join('');
+}
+$('#pubList').onclick = async (e) => {
+  const box = e.target.closest('.pub'); if (!box) return;
+  const p = (S.schedule || []).find((x) => x.id === box.dataset.pid); const a = e.target.dataset.p; const pane = box.querySelector('.pane2');
+  if (!a) return;
+  if (a === 'kit') {
+    pane.innerHTML = `${p.title || p.channel === 'blog' || p.channel === 'newsletter' ? `<label class="f">제목</label><input class="t" data-k="title" value="${esc(p.title)}">` : ''}
+      <label class="f">게시 글 (채널 규격으로 변환됨 · 여기서 바로 고칠 수 있어요)</label><textarea class="t" data-k="text" style="min-height:180px">${esc(p.final_text)}</textarea>
+      <div class="act"><button class="btn pri" data-p="copy">글 복사</button><button class="btn" data-p="saveText">고친 글 저장·다시 검수</button>${APP[p.channel] ? `<a class="btn" href="${APP[p.channel]}" target="_blank" rel="noopener" style="text-decoration:none">${CH[p.channel]} 열기 ↗</a>` : ''}</div>
+      <label class="f">올린 뒤 게시물 링크 (선택)</label><input class="t" data-k="url" placeholder="https://">
+      <div class="act"><button class="btn ok" data-p="done">발행 완료로 표시</button><button class="btn ghost" data-p="close">닫기</button></div>`;
+    return;
+  }
+  if (a === 'time') {
+    const local = new Date(new Date(p.scheduled_at).getTime() + 9 * 3600e3).toISOString().slice(0, 16);
+    pane.innerHTML = `<label class="f">새 발행 시간 (한국 시간)</label><input class="t" type="datetime-local" data-k="at" value="${local}"><div class="act"><button class="btn pri" data-p="saveTime">저장</button><button class="btn ghost" data-p="close">닫기</button></div>`;
+    return;
+  }
+  if (a === 'close') { pane.innerHTML = ''; return; }
+  if (a === 'copy') { const tt = pane.querySelector('[data-k=title]'), tx = pane.querySelector('[data-k=text]'); try { await navigator.clipboard.writeText([tt ? tt.value : p.title, tx ? tx.value : p.final_text].filter(Boolean).join('\n\n')); toast('복사했어요. 앱에 붙여 넣으세요'); } catch (_) { toast('복사하지 못했어요'); } return; }
+  if (a === 'cancel' && e.target.dataset.armed !== '1') { e.target.dataset.armed = '1'; e.target.textContent = '정말 취소?'; setTimeout(() => { e.target.dataset.armed = ''; e.target.textContent = '취소'; }, 3000); return; }
+  e.target.disabled = true;
+  try {
+    if (a === 'done') { await api('/api/publish', { method: 'POST', body: { id: p.id, action: 'published', url: pane.querySelector('[data-k=url]').value } }); toast('발행 완료로 표시했어요'); }
+    if (a === 'saveTime') { const v = pane.querySelector('[data-k=at]').value; await api('/api/publish', { method: 'POST', body: { id: p.id, action: 'reschedule', at: v + ':00+09:00' } }); toast('시간을 바꿨어요'); }
+    if (a === 'cancel') { await api('/api/publish', { method: 'POST', body: { id: p.id, action: 'cancel' } }); toast('예약을 취소했어요'); }
+    if (a === 'saveText') { const tt = pane.querySelector('[data-k=title]'); const r = await api('/api/publish', { method: 'POST', body: { id: p.id, action: 'recheck', title: tt ? tt.value : p.title, text: pane.querySelector('[data-k=text]').value } }); toast(r.item.status === 'held' ? '저장했어요 · 아직 보류 사유가 남아 있어요' : '저장했어요 · 검수 통과, 예약됐어요'); }
+  } catch (err) { toast(err.message); }
+  load();
 };
 
 load();

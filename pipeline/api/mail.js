@@ -1,10 +1,10 @@
 // 이메일 팀 API: 고객 관리 · 뉴스레터 작성 · 대상 분류 · 테스트/실제 발송 · 환영 메일
-const { isAuthed, db, dbm, log, send, body } = require('./_lib');
+const { isAuthed, db, dbm, log, send, body, siteUrl } = require('./_lib');
 const M = require('./_mail');
 
 const SEG_LABEL = { all: '전체 구독자', new: '신규(14일 이내)', never: '아직 한 통도 못 받은 분', tag: '태그' };
 const segName = (s) => (s && s.type === 'tag' ? `태그: ${(s.tags || []).join(', ')}` : SEG_LABEL[(s && s.type) || 'all']);
-const baseUrl = (req) => `https://${req.headers['x-forwarded-host'] || req.headers.host}`;
+const baseUrl = siteUrl;
 
 function parseContacts(text, tags) {
   const rows = [];

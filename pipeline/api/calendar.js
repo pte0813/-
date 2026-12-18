@@ -1,5 +1,5 @@
 // 캘린더 연결: 발행 일정 구독 링크(ICS). 구글 캘린더·아이폰 캘린더에서 "URL로 구독"
-const { db2, safeEq } = require('./_lib');
+const { db2, safeEq, siteUrl } = require('./_lib');
 const { icsKey } = require('./_brief');
 
 const LABEL = { instagram: '인스타그램', threads: '스레드', blog: '네이버 블로그', newsletter: '뉴스레터' };
@@ -17,7 +17,7 @@ module.exports = async (req, res) => {
   if (!safeEq(k, icsKey())) { res.statusCode = 403; return res.end('forbidden'); }
   try {
     const list = (await db2('schedule_list')).filter((s) => s.status !== 'canceled');
-    const base = `https://${req.headers['x-forwarded-host'] || req.headers.host}`;
+    const base = siteUrl(req);
     const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//FlowBoard//Publish Schedule//KO', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:플로우보드 발행 일정', 'X-WR-TIMEZONE:Asia/Seoul', 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H'];
     list.forEach((s) => {
       const start = new Date(s.scheduled_at), end = new Date(start.getTime() + 30 * 60e3);

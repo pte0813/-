@@ -133,4 +133,9 @@ function send(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
-module.exports = { COOKIE, token, safeEq, isAuthed, db, db2, dbm, rpcCall, log, ai, aiAvailable, extractJson, body, send };
+function siteUrl(req) {
+  const fixed = process.env.APP_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL && `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
+  return (fixed || `https://${req.headers.host}`).replace(/\/$/, '');
+}
+
+module.exports = { siteUrl, COOKIE, token, safeEq, isAuthed, db, db2, dbm, rpcCall, log, ai, aiAvailable, extractJson, body, send };

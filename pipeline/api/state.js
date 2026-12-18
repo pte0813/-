@@ -7,7 +7,7 @@ module.exports = async (req, res) => {
     if (req.method === 'POST') {
       const b = await body(req);
       const rules = await db('rules_save', { brand_name: b.brand_name, brand_tone: b.brand_tone, forbidden: b.forbidden, audience: b.audience });
-      await log('운영', 'info', '브랜드 규칙을 수정했어요');
+      await log('규칙', 'info', '브랜드 규칙을 수정했어요');
       return send(res, 200, { rules });
     }
     const [s, schedule] = await Promise.all([db('state'), db2('schedule_list')]);

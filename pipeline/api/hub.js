@@ -1,10 +1,15 @@
 // 운영 허브 API: 아침 브리핑(보기·메일·크론), 연결 점검, 고객관리, 작업 일지, 캘린더 링크
-const { isAuthed, rpcCall, log, send, body, safeEq } = require('./_lib');
+const { isAuthed, rpcCall, log, send, body, safeEq, siteUrl } = require('./_lib');
 const B = require('./_brief');
 const M = require('./_mail');
 
 const ops = (op, p) => rpcCall('fb_ops', op, p);
-const baseUrl = (req) => `https://${req.headers['x-forwarded-host'] || req.headers.host}`;
+async function purge() { // 개인정보 보유 기간이 지난 문의 정리 (fb_purge 함수가 있을 때만)
+  const r = await fetch(`${process.env.SUPABASE_URL}/rest/v1/rpc/fb_purge`, { method: 'POST', headers: { 'content-type': 'application/json', apikey: process.env.SUPABASE_KEY, authorization: `Bearer ${process.env.SUPABASE_KEY}` }, body: JSON.stringify({ p_token: process.env.FB_DB_TOKEN }) });
+  if (!r.ok) throw new Error('purge ' + r.status);
+  return r.json();
+}
+const baseUrl = siteUrl;
 
 async function sendBrief(req, brief) {
   if (!process.env.RESEND_API_KEY) throw new Error('RESEND_API_KEY가 없어요.');
@@ -22,6 +27,7 @@ module.exports = async (req, res) => {
   try {
     if (req.method === 'GET' && String(req.headers.authorization || '').startsWith('Bearer ')) { // 매일 08:50 크론
       if (!process.env.CRON_SECRET || !safeEq(req.headers.authorization, `Bearer ${process.env.CRON_SECRET}`)) return send(res, 401, { error: 'unauthorized' });
+      try { const p = await purge(); if (p && (p.inbox || p.spam)) await log('운영', 'info', `보유 기간이 지난 문의 ${p.inbox}건, 오래된 스팸 ${p.spam}건을 지웠어요`); } catch (_) { /* 정리 실패가 브리핑을 막지 않음 */ }
       const cfg = await ops('cfg_get');
       const brief = await B.buildBrief();
       if (cfg.brief_email !== 'on') return send(res, 200, { skipped: 'off' });

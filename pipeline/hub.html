@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>플로우보드 · 운영</title>
+<link rel="icon" href="logo.svg">
+<style>
+:root{--blue:#2563EB;--navy:#0F172A;--orange:#F97316;--bg:#E8ECF2;--line:#D5DCE6;--mute:#64748B;--ok:#16A34A;--warn:#D97706;--bad:#DC2626;--card:rgba(255,255,255,.94)}
+*{box-sizing:border-box}
+body{margin:0;color:var(--navy);font-family:Pretendard,'Noto Sans KR',system-ui,sans-serif;font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased;
+background:var(--bg) radial-gradient(#CBD3DF 1px,transparent 1px) 0 0/22px 22px;min-height:100vh}
+button,input{font:inherit;color:inherit}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:24px 16px 60px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.top i{width:4px;align-self:stretch;background:var(--blue);border-radius:2px}
+.top h1{margin:0;font-size:24px;letter-spacing:-.5px}
+.top small{color:var(--mute);display:block}
+.sp{flex:1}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 12px;font-weight:800;cursor:pointer;font-size:13px;text-decoration:none;color:var(--navy);white-space:nowrap;display:inline-block}
+.btn:hover{border-color:#94A3B8}.btn.nav{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}.btn.or{background:var(--orange);border-color:var(--orange);color:#fff}
+.btn.sm{padding:5px 9px;font-size:12px}.btn:disabled{opacity:.45;cursor:not-allowed}
+.card{background:var(--card);border:1px solid #fff;border-radius:16px;padding:16px;box-shadow:0 1px 2px rgba(15,23,42,.06),0 10px 24px rgba(15,23,42,.07);min-width:0}
+.dark{background:linear-gradient(160deg,#1E293B,#0F172A);color:#E2E8F0;border-color:#1E293B}
+.lab{font-size:12.5px;color:var(--mute);font-weight:800;margin:0 0 12px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.lab:before{content:"";width:3px;height:11px;background:var(--navy);border-radius:2px}
+.dark .lab{color:#94A3B8}.dark .lab:before{background:var(--orange)}
+.lab .r{margin-left:auto;font-weight:700}
+.meta{font-size:12px;color:var(--mute)}
+.g{display:grid;grid-template-columns:1.6fr 1fr;gap:18px;margin-bottom:18px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+@media(max-width:940px){.g,.g2{grid-template-columns:1fr}}
+/* brief */
+.bh{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.sun{width:40px;height:40px;border-radius:50%;background:radial-gradient(circle,#FDBA74,#EA580C);box-shadow:0 0 22px rgba(249,115,22,.6);flex:none;animation:pulse 2.6s infinite}
+@keyframes pulse{50%{box-shadow:0 0 8px rgba(249,115,22,.35)}}
+.bh h2{margin:0;font-size:20px;color:#fff}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
+.tile{background:#1E293B;border-radius:12px;padding:10px;text-align:center}
+.tile b{display:block;font-size:24px;color:#fff;font-variant-numeric:tabular-nums}
+.tile span{font-size:12px;color:#94A3B8;font-weight:700}
+.tile.hot{background:#431407}.tile.hot b{color:#FDBA74}
+@media(max-width:520px){.tiles{grid-template-columns:repeat(2,1fr)}}
+.bs{font-size:12.5px;font-weight:800;color:#94A3B8;margin:14px 0 6px}
+.todo{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.todo a{display:flex;gap:10px;align-items:center;background:#1E293B;border-radius:10px;padding:9px 12px;text-decoration:none;color:#F1F5F9;font-weight:700}
+.todo a:hover{background:#273449}
+.todo a i{font-style:normal;width:22px;height:22px;border-radius:7px;background:#F97316;color:#fff;display:grid;place-items:center;font-size:12px;font-weight:900;flex:none}
+.todo a span{flex:1;min-width:0}
+.todo a em{font-style:normal;color:#64748B}
+.stops{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.stops li{background:#450A0A;color:#FECACA;border-radius:10px;padding:8px 12px;font-weight:700;display:flex;gap:8px;align-items:center}
+.stops li:before{content:"!";width:18px;height:18px;border-radius:50%;background:#DC2626;color:#fff;display:grid;place-items:center;font-size:11px;font-weight:900;flex:none}
+.hl{margin:0;padding-left:18px;color:#CBD5E1;display:grid;gap:4px}
+.toggle{display:flex;align-items:center;gap:10px;background:#F8FAFC;border-radius:12px;padding:12px;margin-bottom:10px}
+.sw{position:relative;width:46px;height:26px;flex:none}
+.sw input{opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;background:#CBD5E1;border-radius:999px;cursor:pointer;transition:.2s}
+.sw span:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.sw input:checked+span{background:var(--ok)}
+.sw input:checked+span:before{transform:translateX(20px)}
+.sw input:focus-visible+span{outline:2px solid var(--blue);outline-offset:2px}
+/* conns */
+.conns{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(max-width:620px){.conns{grid-template-columns:1fr}}
+.cn{border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:#fff}
+.cn .h{display:flex;align-items:center;gap:8px;font-weight:800}
+.cn .h span{flex:1}
+.badge{font-size:11.5px;font-weight:800;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.badge.ok{background:#F0FDF4;color:var(--ok)}.badge.warn{background:#FFFBEB;color:var(--warn)}.badge.off{background:#F1F5F9;color:var(--mute)}.badge.manual{background:#EFF6FF;color:var(--blue)}
+.cn p{margin:6px 0 0;font-size:12.5px;color:var(--mute)}
+.code{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:#0F172A;color:#E2E8F0;border-radius:10px;padding:10px;word-break:break-all;margin:8px 0}
+.steps{margin:6px 0 0;padding-left:18px;font-size:13px;color:#334155;display:grid;gap:4px}
+/* crm */
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-weight:800;font-size:12.5px;cursor:pointer}
+.tabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:12px;color:var(--mute);font-weight:800;padding:6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:7px 6px;border-bottom:1px solid #EEF1F5;vertical-align:middle}
+td.em{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{font-size:11.5px;font-weight:700;color:var(--blue);background:#EFF6FF;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.cs{font-size:11.5px;font-weight:800}
+/* worklog */
+.heat{display:grid;gap:3px;font-size:11.5px}
+.heat .row{display:grid;grid-template-columns:84px repeat(var(--n),minmax(22px,56px));gap:3px;align-items:center}
+.heat .row>div{height:24px;border-radius:5px;display:grid;place-items:center;font-weight:800;font-variant-numeric:tabular-nums}
+.heat .hd>div{height:auto;color:var(--mute);font-weight:700}
+.heat .nm{justify-items:start!important;color:#334155;font-weight:700!important;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.log{max-height:300px;overflow:auto;display:grid;gap:4px;margin-top:12px}
+.log div{display:flex;gap:8px;font-size:12.5px;align-items:baseline}
+.log time{color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums;flex:none}
+.log b{white-space:nowrap;flex:none}
+.log .warn b,.log .error b{color:var(--bad)}
+.empty{color:var(--mute);text-align:center;padding:22px 10px;font-size:13px}
+.login{position:fixed;inset:0;display:none;place-items:center;background:rgba(232,236,242,.85);backdrop-filter:blur(4px);z-index:40;padding:16px}
+.login.show{display:grid}.login form{width:100%;max-width:360px}
+.login input{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin:6px 0}
+.err{color:var(--bad);font-size:12px;min-height:18px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:10px;padding:10px 16px;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:.2s;z-index:50;max-width:calc(100% - 32px)}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <i></i>
+    <div><h1>클로드코드 팀 · 운영</h1><small>아침 브리핑 · 고객관리 · 캘린더 · SNS 연결 · 작업 정리</small></div>
+    <div class="sp"></div>
+    <a class="btn" href="/">승인 대기열</a>
+    <a class="btn" href="/flow">업무 흐름</a>
+    <a class="btn" href="/mail">이메일</a>
+    <a class="btn" href="/report">성과 분석</a>
+    <a class="btn" href="/inbox">댓글·문의</a>
+    <span class="btn nav">운영</span>
+  </div>
+
+  <div class="g">
+    <div class="card dark" id="brief"></div>
+    <div class="col" style="display:flex;flex-direction:column;gap:18px">
+      <div class="card">
+        <p class="lab">아침 브리핑 담당 · 메일</p>
+        <label class="toggle"><span class="sw"><input type="checkbox" id="briefOn"><span></span></span><span><b>매일 아침 8시 50분에 메일로 받기</b><br><span class="meta" id="briefTo"></span></span></label>
+        <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn or" id="sendNow">지금 내 메일로 받기</button><span class="meta" id="lastSent"></span></div>
+      </div>
+      <div class="card">
+        <p class="lab">캘린더 연결 · 발행 일정 구독</p>
+        <p class="meta" style="margin:0">예약한 발행 일정이 내 캘린더에 자동으로 떠요. 올릴 시간 10분 전에 알림도 와요.</p>
+        <div class="code" id="ics"></div>
+        <button class="btn sm" id="copyIcs">구독 주소 복사</button>
+        <ol class="steps">
+          <li><b>구글 캘린더(PC)</b>: 다른 캘린더 옆 + → URL로 추가 → 주소 붙여넣기</li>
+          <li><b>아이폰</b>: 설정 → 캘린더 → 계정 → 계정 추가 → 기타 → 구독 캘린더 추가</li>
+        </ol>
+        <p class="meta" style="margin:8px 0 0">이 주소를 아는 사람은 일정을 볼 수 있으니 공유하지 마세요.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:18px">
+    <p class="lab">SNS·서비스 연결 상태 <span class="r"><button class="btn sm" id="checkBtn">연결 다시 점검</button></span></p>
+    <div class="conns" id="conns"></div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <p class="lab">고객관리 연결 <span class="r meta">구독자 + 문의 고객을 한 명부로</span></p>
+      <div class="tabs" id="crmTabs"><button data-t="all" class="on">고객 명부 <span id="nAll">0</span></button><button data-t="askers">문의만 한 분 <span id="nAsk">0</span></button></div>
+      <div class="tbl" id="crm"></div>
+    </div>
+    <div class="card">
+      <p class="lab">작업 정리 담당 · 최근 14일 <span class="r"><button class="btn sm" id="tidyBtn">오늘 작업 정리</button></span></p>
+      <div id="heat"></div>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+</div>
+
+<div class="login" id="login"><form class="card" id="loginForm"><p class="lab">플로우보드 로그인</p><input id="pw" type="password" autocomplete="current-password" placeholder="비밀번호" required><div class="err" id="loginErr"></div><button class="btn pri" style="width:100%">들어가기</button></form></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2800); }
+let H = null, tab = 'all';
+async function api(q, b) {
+  const r = await fetch('/api/hub' + (q || ''), { method: b ? 'POST' : 'GET', headers: { 'content-type': 'application/json' }, body: b ? JSON.stringify(b) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { $('#login').classList.add('show'); throw new Error('login'); }
+  if (!r.ok) throw new Error(j.error || '오류 ' + r.status);
+  return j;
+}
+const day = (iso) => (iso ? new Date(iso).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' }) : '-');
+async function load(q) { try { H = await api(q); $('#login').classList.remove('show'); render(); } catch (e) { if (e.message !== 'login') toast(e.message); } }
+
+function render() {
+  const b = H.brief, c = b.counts;
+  const dt = new Date(b.date + 'T00:00:00+09:00').toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long', timeZone: 'Asia/Seoul' });
+  $('#brief').innerHTML = `<div class="bh"><div class="sun"></div><div><div style="font-size:12.5px;color:#FDBA74;font-weight:800">아침 브리핑 · ${dt}</div><h2>${esc(b.brand)} 오늘 할 일</h2></div></div>
+    <div class="tiles">${[[c.pending, '승인 대기', c.pending > 0], [c.todayPub, '오늘 발행', c.due > 0], [c.inboxOpen, '답할 문의', c.overdue > 0], [c.escalated, '상담 대기', c.escalated > 0]].map(([n, l, hot]) => `<div class="tile ${hot ? 'hot' : ''}"><b>${n}</b><span>${l}</span></div>`).join('')}</div>
+    <div class="bs">오늘 할 일</div><ul class="todo">${b.todo.map((t, i) => `<li><a href="${t.href}"><i>${i + 1}</i><span>${esc(t.text)}</span><em>→</em></a></li>`).join('')}</ul>
+    ${b.stops.length ? `<div class="bs" style="color:#FCA5A5">멈춰서 확인할 것</div><ul class="stops">${b.stops.map((s) => `<li>${esc(s.text)}</li>`).join('')}</ul>` : ''}
+    <div class="bs">어제의 흐름</div><ul class="hl">${b.highlights.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>
+    ${b.recs.length ? `<div class="bs">전략 분석가의 제안</div><ul class="hl">${b.recs.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}`;
+  $('#briefOn').checked = H.cfg.brief_email === 'on';
+  $('#briefTo').textContent = H.testTo ? `받는 주소: ${H.testTo}` : '받는 주소(MAIL_TEST_TO)가 없어요';
+  $('#lastSent').textContent = H.cfg.brief_last_sent ? `마지막 발송: ${H.cfg.brief_last_sent}` : '';
+  $('#ics').textContent = H.ics;
+
+  $('#conns').innerHTML = H.conns.map((x) => {
+    const bd = x.manual ? ['manual', '직접 게시'] : x.ok && x.warn ? ['warn', '테스트 모드'] : x.ok ? ['ok', '연결됨'] : ['off', '연결 전'];
+    return `<div class="cn"><div class="h"><span>${esc(x.name)}</span><span class="badge ${bd[0]}" style="flex:none">${bd[1]}</span></div>${x.detail ? `<p>${esc(x.detail)}</p>` : ''}${(!x.ok || x.warn || x.manual) && x.how ? `<p>${esc(x.how)}</p>` : ''}</div>`;
+  }).join('');
+
+  const C = H.crm;
+  $('#nAll').textContent = C.contacts.length; $('#nAsk').textContent = C.askers.length;
+  $('#crm').innerHTML = tab === 'all'
+    ? (C.contacts.length ? `<table><thead><tr><th>고객</th><th>뉴스레터</th><th>받은 메일</th><th>문의</th><th>최근 문의</th></tr></thead><tbody>${C.contacts.map((p) => `<tr>
+        <td class="em" title="${esc(p.email)}"><b>${esc(p.name || p.email.split('@')[0])}</b><br><span class="meta">${esc(p.email)}</span> ${p.tags.slice(0, 2).map((t) => `<span class="tag">#${esc(t)}</span>`).join(' ')}</td>
+        <td><span class="cs" style="color:${p.status !== 'subscribed' ? 'var(--mute)' : p.consent ? 'var(--ok)' : 'var(--warn)'}">${p.status === 'unsubscribed' ? '수신거부' : p.status === 'bounced' ? '반송' : p.consent ? '구독 중' : '동의 전'}</span></td>
+        <td>${p.sends}</td><td>${p.inquiries}</td><td class="meta">${day(p.last_inquiry)}</td></tr>`).join('')}</tbody></table>`
+      : '<div class="empty">아직 고객이 없어요. 이메일 화면에서 구독자를 넣거나, 문의 고객을 명부에 등록해 보세요.</div>')
+    : (C.askers.length ? `<table><thead><tr><th>문의 고객</th><th>문의</th><th>최근</th><th></th></tr></thead><tbody>${C.askers.map((a, i) => `<tr>
+        <td class="em"><b>${esc(a.name || '-')}</b><br><span class="meta">${esc(a.contact)}</span></td><td>${a.n}</td><td class="meta">${day(a.last)}</td>
+        <td>${/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a.contact) ? `<button class="btn sm" data-i="${i}">명부에 등록</button>` : '<span class="meta">전화번호</span>'}</td></tr>`).join('')}</tbody></table>
+        <p class="meta" style="margin:8px 0 0">명부에 등록해도 광고 수신 동의 전이라 뉴스레터는 가지 않아요.</p>`
+      : '<div class="empty">명부에 없는 문의 고객이 없어요.</div>');
+
+  // 작업 일지: 날짜 × 담당 (한 가지 색의 진하기로 건수 표시)
+  const W = H.work, days = [...new Set(W.by_day.map((x) => x.day))].sort().slice(-7);
+  const agents = [...new Set(W.by_day.filter((x) => days.includes(x.day)).map((x) => x.agent))];
+  const get = (d, a) => W.by_day.find((x) => x.day === d && x.agent === a);
+  const max = Math.max(1, ...W.by_day.map((x) => x.n));
+  const shade = (n) => { if (!n) return 'background:#F1F5F9;color:transparent'; const t = n / max; const l = 92 - t * 48; return `background:hsl(221 83% ${l}%);color:${l < 62 ? '#fff' : '#1E3A8A'}`; };
+  $('#heat').innerHTML = agents.length ? `<div class="heat" style="--n:${days.length}"><div class="row hd"><div></div>${days.map((d) => `<div>${d.slice(5).replace('-', '/')}</div>`).join('')}</div>
+    ${agents.map((a) => `<div class="row"><div class="nm" title="${esc(a)}">${esc(a)}</div>${days.map((d) => { const x = get(d, a); return `<div style="${shade(x ? x.n : 0)}" title="${d} ${esc(a)} ${x ? x.n : 0}건${x && x.warn ? ` (주의 ${x.warn})` : ''}">${x ? x.n : ''}</div>`; }).join('')}</div>`).join('')}</div>`
+    : '<div class="empty">최근 14일 동안 기록된 작업이 없어요.</div>';
+  $('#log').innerHTML = W.recent.slice(0, 60).map((e) => `<div class="${e.kind}"><time>${new Date(e.created_at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</time><b>${esc(e.agent)}</b><span>${esc(e.message)}</span></div>`).join('');
+}
+
+$('#briefOn').onchange = async (e) => { try { await api('', { action: 'brief_toggle', on: e.target.checked }); toast(e.target.checked ? '매일 아침 브리핑 메일을 켰어요' : '브리핑 메일을 껐어요'); } catch (x) { toast(x.message); e.target.checked = !e.target.checked; } };
+$('#sendNow').onclick = async () => { const b = $('#sendNow'); b.disabled = true; try { const r = await api('', { action: 'brief_send' }); toast(`브리핑을 보냈어요 → ${r.to}`); load(); } catch (x) { toast(x.message); } b.disabled = false; };
+$('#copyIcs').onclick = async () => { try { await navigator.clipboard.writeText(H.ics); toast('구독 주소를 복사했어요'); } catch (_) { toast('복사하지 못했어요'); } };
+$('#checkBtn').onclick = () => { toast('연결을 점검하고 있어요'); load('?check=1'); };
+$('#tidyBtn').onclick = async () => { try { const r = await api('', { action: 'tidy' }); toast(`오늘 작업 ${r.total}건을 정리했어요`); load(); } catch (x) { toast(x.message); } };
+$('#crmTabs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.t; document.querySelectorAll('#crmTabs button').forEach((x) => x.classList.toggle('on', x === b)); render(); };
+$('#crm').onclick = async (e) => { const b = e.target.closest('[data-i]'); if (!b) return; const a = H.crm.askers[+b.dataset.i]; b.disabled = true; try { await api('', { action: 'asker_to_contact', email: a.contact, name: a.name }); toast('명부에 등록했어요'); load(); } catch (x) { toast(x.message); b.disabled = false; } };
+$('#loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const r = await fetch('/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: $('#pw').value }) });
+  if (r.ok) { $('#pw').value = ''; load(); } else $('#loginErr').textContent = '비밀번호가 맞지 않아요.';
+});
+load();
+</script>
+</body>
+</html>

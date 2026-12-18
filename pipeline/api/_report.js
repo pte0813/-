@@ -78,7 +78,7 @@ function analyze(data, now = Date.now()) {
   if (slotList[0] && slotList.length >= 2 && slotList[0].eng > avgEng * 1.1) recs.push({ kind: 'good', text: `${slotList[0].slot}에 올린 글의 반응이 가장 좋았어요(참여율 ${pct(slotList[0].eng)}, 평균 ${pct(avgEng)}). 중요한 글은 이 시간에 올려 보세요.` });
   if (money[0]) recs.push({ kind: 'good', text: `글 1개당 매출은 ${money[0].label}가 가장 높아요(${won(money[0].perPost)}). 판매 연결 글은 이 채널에 먼저 올려 보세요.` });
   if (top[0]) recs.push({ kind: 'good', text: `「${top[0].title.split('|')[0].trim().slice(0, 30)}」가 참여율 ${pct(top[0].eng)}로 가장 반응이 좋았어요. 비슷한 주제로 후속 글을 만들어 보세요.` });
-  quiet.forEach((c) => recs.push({ kind: 'warn', text: `${LABEL[c]}에 14일 동안 발행한 글이 없어요. 이번 주에 한 개라도 올려 흐름을 이어 가세요.` }));
+  if (quiet.length) recs.push({ kind: 'warn', quiet: true, text: `${quiet.map((c) => LABEL[c]).join('·')}에 14일 동안 발행한 글이 없어요. 이번 주에 한 개라도 올려 흐름을 이어 가세요.` });
   if (em.subscribed + em.unsubscribed >= 20 && unsubRate > 0.02) recs.push({ kind: 'warn', text: `뉴스레터 수신거부율이 ${pct(unsubRate)}예요. 발송 빈도나 주제를 점검해 보세요.` });
   if (pending.length) recs.push({ kind: 'todo', text: `성과가 비어 있는 발행 글이 ${pending.length}개 있어요. 숫자를 넣어 주면 분석이 더 정확해져요.` });
   if (!measured.length) recs.push({ kind: 'todo', text: '아직 성과 데이터가 없어요. 발행한 글의 조회·반응 숫자를 넣으면 분석이 시작돼요.' });

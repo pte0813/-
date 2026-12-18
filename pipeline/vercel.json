@@ -28,6 +28,10 @@
     {
       "path": "/api/publish",
       "schedule": "0 0 * * *"
+    },
+    {
+      "path": "/api/hub",
+      "schedule": "50 23 * * *"
     }
   ]
 }

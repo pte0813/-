@@ -171,6 +171,7 @@ button,input{font:inherit;color:inherit}
     <a class="btn" href="/mail">이메일</a>
     <a class="btn" href="/report">성과 분석</a>
     <a class="btn" href="/inbox">댓글·문의</a>
+    <a class="btn" href="/hub">운영</a>
   </div>
 </div>
 
@@ -213,7 +214,7 @@ button,input{font:inherit;color:inherit}
         <div class="human"><div id="hApprove"><b id="hA">0</b>내 승인</div><div id="hCs"><b id="hC">-</b>상담 고객</div><div id="hRevise"><b id="hR">0</b>반려·수정</div></div></div>
       <div class="card dark brief" id="n-brief"><p class="lab">아침 브리핑<span class="r" id="briefTime"></span></p>
         <div class="sun"></div><ul id="briefList"></ul>
-        <a class="big" href="/"><b id="briefNum">0</b><span><strong>승인 기다리는 콘텐츠</strong><br><small style="color:#94A3B8">내가 확인하면 발행돼요</small></span></a></div>
+        <a class="big" href="/hub" style="margin-bottom:8px;border-color:#7C2D12"><b style="font-size:16px;color:#FDBA74">☀</b><span><strong>오늘 할 일 전체 보기</strong><br><small style="color:#94A3B8">운영 화면의 아침 브리핑</small></span></a><a class="big" href="/"><b id="briefNum">0</b><span><strong>승인 기다리는 콘텐츠</strong><br><small style="color:#94A3B8">내가 확인하면 발행돼요</small></span></a></div>
       <div class="card" id="n-stops"><p class="lab">루프를 멈추는 상황</p>
         <div class="stops">
           <div id="st1"><span class="dot"></span>승인 없는 발행</div><div id="st2"><span class="dot"></span>방향과 다른 글</div>
@@ -251,7 +252,7 @@ const TEAMS = [
   { id: 't4', name: '이메일', color: '#A855F7', agents: [['뉴스레터 작가', '뉴스레터'], ['고객 분류 담당', '분류'], ['자동 발송 담당', '메일발송'], ['후속 연락 담당', '후속'], ['고객 전환 매니저']] },
   { id: 't5', name: '성과 분석', color: '#EC4899', agents: [['콘텐츠 분석가', '콘텐츠분석'], ['매출 분석가', '매출분석'], ['기획 반영 담당', '기획반영'], ['전략 분석가', '전략'], ['데이터 정리 담당', '데이터정리']] },
   { id: 't6', name: '댓글 답변', color: '#06B6D4', agents: [['댓글 수집가', '댓글수집'], ['답변 작가', '답변'], ['문의 분류 담당', '문의분류'], ['상담 연결 담당', '상담'], ['보고 담당', '보고']] },
-  { id: 't7', name: '클로드코드', color: '#EAB308', agents: [['고객관리 연결'], ['캘린더 연결'], ['SNS 연결'], ['아침 브리핑 담당', '브리핑'], ['작업 정리 담당', '운영']] },
+  { id: 't7', name: '클로드코드', color: '#EAB308', agents: [['고객관리 연결', '고객관리'], ['캘린더 연결', '캘린더'], ['SNS 연결', 'SNS연결'], ['아침 브리핑 담당', '브리핑'], ['작업 정리 담당', '운영']] },
 ];
 // [id, 이름, 브랜드색, 연결 상태]. 공식 로고 파일을 channels/<소문자 id>.svg 로 넣으면 자동으로 그 로고가 보여요.
 const CHANNELS = [['IG', '인스타그램', '#E1306C', 'draft'], ['TH', '스레드', '#101010', 'draft'], ['NB', '네이버 블로그', '#03C75A', 'draft'], ['YT', '유튜브', '#FF0000'], ['TT', '틱톡', '#111111'], ['IN', '링크드인', '#0A66C2'], ['FB', '페이스북', '#1877F2'], ['X', 'X', '#000000'], ['TG', '텔레그램', '#26A5E4']];
@@ -435,7 +436,7 @@ function renderLive() {
   if (mode !== 'live' || seq) return;
   // 에이전트 상태: 최근 2분 안의 이벤트 = 방금 완료/진행, 승인 대기 = 확인 대기
   Object.values(agentByEv).forEach((id) => setAgent(id, ''));
-  setAgent(agentByEv['브리핑'], 'done');
+  setAgent(agentByEv['브리핑'], 'done'); setAgent(agentByEv['캘린더'], 'done'); setAgent(agentByEv['SNS연결'], 'done');
   const recent = E.filter((e) => Date.now() - new Date(e.created_at) < 120000);
   recent.slice().reverse().forEach((e) => { const id = agentByEv[EV_ALIAS[e.agent] || e.agent]; if (id) setAgent(id, e.kind === 'error' ? 'err' : 'done'); });
   if (T.some((t) => t.status === 'drafting')) { setAgent(agentByEv['기획'], 'run'); setAgent(agentByEv['작가'], 'run'); }

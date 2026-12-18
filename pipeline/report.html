@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>플로우보드 · 성과 분석</title>
+<link rel="icon" href="logo.svg">
+<style>
+:root{--blue:#2563EB;--navy:#0F172A;--orange:#F97316;--bg:#E8ECF2;--line:#D5DCE6;--mute:#64748B;--ink2:#334155;--ok:#16A34A;--warn:#D97706;--bad:#DC2626;--card:rgba(255,255,255,.94);--grid:#E2E8F0;--bar:#2563EB;--bar2:#93B4F5}
+*{box-sizing:border-box}
+body{margin:0;color:var(--navy);font-family:Pretendard,'Noto Sans KR',system-ui,sans-serif;font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased;
+background:var(--bg) radial-gradient(#CBD3DF 1px,transparent 1px) 0 0/22px 22px;min-height:100vh}
+button,input{font:inherit;color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:24px 16px 60px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.top i{width:4px;align-self:stretch;background:var(--blue);border-radius:2px}
+.top h1{margin:0;font-size:24px;letter-spacing:-.5px}
+.top small{color:var(--mute);display:block}
+.sp{flex:1}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 12px;font-weight:800;cursor:pointer;font-size:13px;text-decoration:none;color:var(--navy);white-space:nowrap;display:inline-block}
+.btn:hover{border-color:#94A3B8}.btn.nav{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}.btn.or{background:var(--orange);border-color:var(--orange);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:800;background:#fff;border:1px solid var(--line)}
+.pill.demo{background:#F5F3FF;border-color:#DDD6FE;color:#6D28D9}
+.card{background:var(--card);border:1px solid #fff;border-radius:16px;padding:16px;box-shadow:0 1px 2px rgba(15,23,42,.06),0 10px 24px rgba(15,23,42,.07);min-width:0}
+.lab{font-size:12.5px;color:var(--mute);font-weight:800;margin:0 0 12px;display:flex;align-items:center;gap:6px}
+.lab:before{content:"";width:3px;height:11px;background:var(--navy);border-radius:2px}
+.lab .r{margin-left:auto;font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:18px}
+.kpi{background:var(--card);border:1px solid #fff;border-radius:14px;padding:13px 14px;box-shadow:0 1px 2px rgba(15,23,42,.05),0 8px 18px rgba(15,23,42,.05)}
+.kpi span{font-size:12px;color:var(--mute);font-weight:700;display:block}
+.kpi b{display:block;font-size:24px;letter-spacing:-.5px;font-variant-numeric:tabular-nums;line-height:1.3}
+.kpi small{font-size:11.5px;color:var(--mute)}
+@media(max-width:1060px){.kpis{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:560px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+@media(max-width:900px){.g2{grid-template-columns:1fr}}
+.chart{position:relative}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{font-family:inherit;fill:var(--mute);font-size:12px}
+.chart .v{fill:var(--navy);font-weight:800}
+.chart .hit{fill:transparent;cursor:default}
+.chart .bar{fill:var(--bar)}
+.chart .bar.cur{fill:var(--bar2)}
+.chart .gl{stroke:var(--grid);stroke-width:1}
+.chart .hl{fill:rgba(37,99,235,.06)}
+.tip{position:absolute;pointer-events:none;background:var(--navy);color:#fff;border-radius:8px;padding:7px 10px;font-size:12px;line-height:1.5;white-space:nowrap;opacity:0;transform:translate(-50%,-100%);transition:opacity .12s;z-index:5}
+.tip b{display:block}
+.recs{display:grid;gap:8px}
+.rec{display:flex;gap:10px;align-items:flex-start;border-radius:12px;padding:10px 12px;background:#F8FAFC;font-size:13.5px}
+.rec em{font-style:normal;font-size:11.5px;font-weight:800;border-radius:6px;padding:2px 7px;white-space:nowrap;margin-top:1px}
+.rec.good em{background:#F0FDF4;color:var(--ok)}.rec.warn em{background:#FFFBEB;color:var(--warn)}.rec.todo em{background:#EFF6FF;color:var(--blue)}
+.idea{border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-bottom:8px;display:flex;gap:10px;align-items:center;background:#fff}
+.idea div{flex:1;min-width:0}.idea b{display:block}.idea small{color:var(--mute)}
+.toplist{display:grid;gap:8px}
+.tp{display:grid;grid-template-columns:24px 1fr auto;gap:10px;align-items:center;border-radius:12px;padding:9px 11px;background:#F8FAFC}
+.tp i{font-style:normal;font-weight:900;color:var(--orange);text-align:center}
+.tp b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp small{color:var(--mute)}
+.tp strong{font-variant-numeric:tabular-nums}
+.ch{font-size:11px;font-weight:800;color:#fff;border-radius:6px;padding:2px 7px;white-space:nowrap}
+.ch.instagram{background:#DB2777}.ch.threads{background:#111827}.ch.blog{background:#16A34A}.ch.newsletter{background:var(--blue)}
+.tbl{overflow-x:auto;margin:0 -4px;padding:0 4px}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:980px}
+th{text-align:left;font-size:12px;color:var(--mute);font-weight:800;padding:6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:6px;border-bottom:1px solid #EEF1F5;vertical-align:middle}
+td.t{max-width:230px}
+td.t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+td input::placeholder{color:#CBD5E1}
+td input{width:74px;border:1px solid var(--line);border-radius:8px;padding:5px 6px;text-align:right;font-variant-numeric:tabular-nums;background:#fff}
+td input.w{width:96px}
+td input:focus{outline:2px solid rgba(37,99,235,.3);border-color:var(--blue)}
+tr.need td:first-child{box-shadow:inset 3px 0 0 var(--orange)}
+.needtag{font-size:11px;font-weight:800;color:var(--orange)}
+.er{font-weight:800;font-variant-numeric:tabular-nums}
+.empty{color:var(--mute);text-align:center;padding:26px 10px;font-size:13px}
+.login{position:fixed;inset:0;display:none;place-items:center;background:rgba(232,236,242,.85);backdrop-filter:blur(4px);z-index:40;padding:16px}
+.login.show{display:grid}.login form{width:100%;max-width:360px}
+.login input{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin:6px 0}
+.err{color:var(--bad);font-size:12px;min-height:18px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:10px;padding:10px 16px;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:.2s;z-index:50;max-width:calc(100% - 32px)}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <i></i>
+    <div><h1>성과 분석 팀</h1><small>데이터 정리 → 콘텐츠·매출 분석 → 전략 제안 → 다음 기획에 반영</small></div>
+    <div class="sp"></div>
+    <a class="btn" href="/">승인 대기열</a>
+    <a class="btn" href="/flow">업무 흐름</a>
+    <a class="btn" href="/mail">이메일</a>
+    <span class="btn nav">성과 분석</span>
+  </div>
+
+  <div class="bar">
+    <span class="pill" id="modePill">실제 데이터</span>
+    <button class="btn" id="demoBtn">예시 데이터로 보기</button>
+    <div class="sp"></div>
+    <button class="btn pri" id="runBtn">분석 실행</button>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="g2">
+    <div class="card"><p class="lab">채널별 참여율 <span class="r meta" style="color:var(--mute)">(좋아요+댓글+저장+공유) ÷ 조회</span></p><div class="chart" id="c1"></div></div>
+    <div class="card"><p class="lab">주간 조회수 <span class="r" style="color:var(--mute)">최근 8주 · 이번 주는 진행 중</span></p><div class="chart" id="c2"></div></div>
+  </div>
+
+  <div class="g2">
+    <div class="card"><p class="lab">전략 분석가의 제안</p><div class="recs" id="recs"></div></div>
+    <div class="card"><p class="lab">기획 반영 담당 · 다음 주제 <span class="r" id="ideaSrc" style="color:var(--mute)"></span></p><div id="ideas"></div></div>
+  </div>
+
+  <div class="g2">
+    <div class="card"><p class="lab">반응 좋은 콘텐츠 TOP 3</p><div class="toplist" id="top"></div></div>
+    <div class="card"><p class="lab">채널별 성과 <span class="r" style="color:var(--mute)">매출 분석가</span></p><div class="tbl" style="margin:0"><table style="min-width:0" id="chTbl"></table></div></div>
+  </div>
+
+  <div class="card">
+    <p class="lab">발행 글 성과 입력 <span class="r" style="color:var(--mute)" id="pendTxt"></span></p>
+    <div class="tbl"><table><thead><tr><th>발행일</th><th>채널</th><th>글</th><th>조회</th><th>좋아요</th><th>댓글</th><th>저장</th><th>공유</th><th>링크 클릭</th><th>문의</th><th>매출(원)</th><th>참여율</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+  </div>
+</div>
+
+<div class="login" id="login"><form class="card" id="loginForm"><p class="lab">플로우보드 로그인</p><input id="pw" type="password" autocomplete="current-password" placeholder="비밀번호" required><div class="err" id="loginErr"></div><button class="btn pri" style="width:100%">들어가기</button></form></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nf = (n) => Math.round(n || 0).toLocaleString('ko-KR');
+const pct = (x) => (x * 100).toFixed(1) + '%';
+const CH = { instagram: '인스타그램', threads: '스레드', blog: '네이버 블로그', newsletter: '뉴스레터' };
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); }
+let D = null, demo = false;
+async function api(path, b) {
+  const r = await fetch(path, { method: b ? 'POST' : 'GET', headers: { 'content-type': 'application/json' }, body: b ? JSON.stringify(b) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { $('#login').classList.add('show'); throw new Error('login'); }
+  if (!r.ok) throw new Error(j.error || '오류 ' + r.status);
+  return j;
+}
+async function load() { try { D = await api('/api/report' + (demo ? '?demo=1' : '')); $('#login').classList.remove('show'); render(); } catch (e) { if (e.message !== 'login') toast(e.message); } }
+
+function render() {
+  const k = D.kpi, em = D.email;
+  $('#modePill').className = 'pill' + (demo ? ' demo' : ''); $('#modePill').textContent = demo ? '예시 데이터 (저장되지 않아요)' : '실제 데이터';
+  $('#demoBtn').textContent = demo ? '실제 데이터로 돌아가기' : '예시 데이터로 보기';
+  $('#runBtn').disabled = demo;
+  $('#kpis').innerHTML = [
+    ['최근 30일 발행', nf(k.posts30) + '개', `성과 입력 ${k.measured}개`],
+    ['조회수', nf(k.views30), '최근 30일'],
+    ['평균 참여율', k.views30 ? pct(k.eng30) : '-', '반응 ÷ 조회'],
+    ['문의', nf(k.leads30) + '건', '최근 30일'],
+    ['매출', nf(k.revenue30) + '원', '콘텐츠로 연결된 매출'],
+    ['뉴스레터 구독', nf(em.subscribed) + '명', `수신거부율 ${pct(em.unsubRate || 0)}`],
+  ].map(([l, v, s]) => `<div class="kpi"><span>${l}</span><b>${v}</b><small>${s}</small></div>`).join('');
+
+  hbar($('#c1'), D.byChannel.map((c) => ({ label: c.label, value: c.eng, tip: `${c.label}<b>참여율 ${pct(c.eng)}</b>글 ${c.posts}개 · 조회 ${nf(c.views)}` })), pct);
+  cols($('#c2'), D.weekly.map((w, i) => ({ label: w.label, value: w.views, cur: i === D.weekly.length - 1, tip: `${w.label} 주<b>조회 ${nf(w.views)}</b>글 ${w.posts}개` })));
+
+  const K = { good: '잘한 점', warn: '점검', todo: '할 일' };
+  $('#recs').innerHTML = D.recs.map((r) => `<div class="rec ${r.kind}"><em>${K[r.kind]}</em><span>${esc(r.text)}</span></div>`).join('') || '<div class="empty">제안할 내용이 아직 없어요.</div>';
+  $('#ideaSrc').textContent = D.ideas[0] ? (D.ideas[0].source === 'ai' ? 'AI 제안' : '템플릿 제안') : '';
+  $('#ideas').innerHTML = D.ideas.length ? D.ideas.map((t, i) => `<div class="idea"><div><b>${esc(t.title)}</b><small>${esc(t.why)}</small></div><button class="btn or" data-i="${i}" ${demo ? 'disabled title="예시 데이터에서는 보낼 수 없어요"' : ''}>주제로 보내기</button></div>`).join('')
+    : '<div class="empty">반응이 좋은 글이 생기면 그 성과를 이어갈 다음 주제를 제안해요.</div>';
+  $('#top').innerHTML = D.top.length ? D.top.map((p, i) => `<div class="tp"><i>${i + 1}</i><div style="min-width:0"><b>${esc(p.title)}</b><small><span class="ch ${p.channel}">${CH[p.channel]}</span> 조회 ${nf(p.metrics.views)}</small></div><strong>${pct(p.eng)}</strong></div>`).join('')
+    : '<div class="empty">조회 30 이상인 글의 성과가 쌓이면 보여 드려요.</div>';
+  $('#chTbl').innerHTML = D.byChannel.length ? `<thead><tr><th>채널</th><th>글</th><th>조회</th><th>참여율</th><th>클릭</th><th>문의</th><th>매출</th></tr></thead><tbody>${D.byChannel.map((c) => `<tr><td><span class="ch ${c.channel}">${c.label}</span></td><td>${c.posts}</td><td>${nf(c.views)}</td><td class="er">${pct(c.eng)}</td><td>${nf(c.clicks)}</td><td>${nf(c.leads)}</td><td>${nf(c.revenue)}원</td></tr>`).join('')}</tbody>`
+    : '<tbody><tr><td class="empty">성과 데이터가 없어요.</td></tr></tbody>';
+
+  const pend = new Set(D.pending);
+  $('#pendTxt').textContent = D.pending.length ? `입력 필요 ${D.pending.length}개 · 숫자는 각 앱의 인사이트에서 확인해요` : '각 앱의 인사이트 숫자를 옮겨 적어 주세요';
+  const F = ['views', 'likes', 'comments', 'saves', 'shares', 'clicks', 'leads', 'revenue'];
+  $('#rows').innerHTML = D.posts.length ? D.posts.map((p) => {
+    const m = p.metrics || {}; const it = (m.likes || 0) + (m.comments || 0) + (m.saves || 0) + (m.shares || 0);
+    return `<tr data-id="${p.id}" data-ch="${p.channel}" class="${pend.has(p.id) ? 'need' : ''}">
+      <td style="white-space:nowrap">${new Date(p.published_at || p.scheduled_at).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric' })}</td>
+      <td><span class="ch ${p.channel}">${CH[p.channel]}</span></td>
+      <td class="t"><b title="${esc(p.title)}">${p.post_url && /^https?:/.test(p.post_url) ? `<a href="${esc(p.post_url)}" target="_blank" rel="noopener" style="color:inherit">${esc(p.title)} ↗</a>` : esc(p.title)}</b>${pend.has(p.id) ? '<span class="needtag">입력 필요</span>' : ''}</td>
+      ${F.map((f) => `<td><input inputmode="numeric" class="${f === 'revenue' ? 'w' : ''}" data-f="${f}" value="${m[f] != null ? m[f] : ''}" placeholder="–" ${demo ? 'disabled' : ''} aria-label="${f}"></td>`).join('')}
+      <td class="er">${m.views ? pct(it / m.views) : '-'}</td>
+      <td><button class="btn" data-save ${demo ? 'disabled' : ''}>저장</button></td></tr>`;
+  }).join('') : '<tr><td colspan="13" class="empty">아직 발행 완료한 글이 없어요. 발행 일정에서 "발행 완료"로 표시하면 여기에 나타나요. 화면이 궁금하면 위의 "예시 데이터로 보기"를 눌러 보세요.</td></tr>';
+}
+
+// ---- 차트: 한 가지 색, 얇은 막대, 값은 막대 끝에, 마우스를 올리면 자세히 ----
+function tipper(box) { let t = box.querySelector('.tip'); if (!t) { t = document.createElement('div'); t.className = 'tip'; box.appendChild(t); } return t; }
+function bindTips(box, svg) {
+  const t = tipper(box);
+  svg.querySelectorAll('[data-tip]').forEach((h) => {
+    h.addEventListener('mouseenter', () => { const r = h.getBoundingClientRect(), b = box.getBoundingClientRect(); t.innerHTML = h.dataset.tip; t.style.left = (r.left - b.left + r.width / 2) + 'px'; t.style.top = (r.top - b.top - 6) + 'px'; t.style.opacity = 1; const hl = svg.querySelector(`[data-hl="${h.dataset.k}"]`); if (hl) hl.style.display = ''; });
+    h.addEventListener('mouseleave', () => { t.style.opacity = 0; svg.querySelectorAll('[data-hl]').forEach((x) => { x.style.display = 'none'; }); });
+  });
+}
+function nice(max) { if (max <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(max))); const n = max / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; }
+function hbar(box, data, fmt) {
+  if (!data.length) { box.innerHTML = '<div class="empty">성과가 입력되면 채널끼리 비교해 보여 드려요.</div>'; return; }
+  const W = 560, rowH = 40, L = 104, R = 64, H = data.length * rowH + 26, max = nice(Math.max(...data.map((d) => d.value)) * 1.05);
+  const x = (v) => L + (W - L - R) * (v / max);
+  const ticks = [0, max / 2, max];
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="채널별 참여율 막대 그래프">`;
+  ticks.forEach((t) => { s += `<line class="gl" x1="${x(t)}" x2="${x(t)}" y1="0" y2="${H - 20}"/><text x="${x(t)}" y="${H - 4}" text-anchor="middle">${fmt(t)}</text>`; });
+  data.forEach((d, i) => {
+    const y = i * rowH + 8, bw = Math.max(2, x(d.value) - L);
+    s += `<rect data-hl="${i}" class="hl" x="0" y="${y - 6}" width="${W}" height="${rowH}" rx="8" style="display:none"/>`;
+    s += `<text x="${L - 10}" y="${y + 17}" text-anchor="end" style="fill:var(--ink2);font-weight:700;font-size:13px">${esc(d.label)}</text>`;
+    s += `<path class="bar" d="M${L} ${y + 6} h${bw - 4} a4 4 0 0 1 4 4 v8 a4 4 0 0 1 -4 4 h${-(bw - 4)} z"/>`;
+    s += `<text class="v" x="${L + bw + 8}" y="${y + 17}">${fmt(d.value)}</text>`;
+    s += `<rect class="hit" data-k="${i}" data-tip="${esc(d.tip)}" x="0" y="${y - 6}" width="${W}" height="${rowH}"/>`;
+  });
+  box.innerHTML = s + '</svg>'; bindTips(box, box.querySelector('svg'));
+}
+function cols(box, data) {
+  if (!data.some((d) => d.value)) { box.innerHTML = '<div class="empty">조회수가 입력되면 주별 흐름을 보여 드려요.</div>'; return; }
+  const W = 560, H = 230, L = 46, B = 26, T = 18, max = nice(Math.max(...data.map((d) => d.value)) * 1.1);
+  const bw = (W - L) / data.length, y = (v) => T + (H - B - T) * (1 - v / max);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="주간 조회수 막대 그래프">`;
+  [0, max / 2, max].forEach((t) => { s += `<line class="gl" x1="${L}" x2="${W}" y1="${y(t)}" y2="${y(t)}"/><text x="${L - 8}" y="${y(t) + 4}" text-anchor="end">${nf(t)}</text>`; });
+  const peak = data.reduce((a, d, i) => (d.value > data[a].value ? i : a), 0);
+  data.forEach((d, i) => {
+    const cx = L + bw * i + bw / 2, w = Math.min(28, bw * 0.5), top = y(d.value), h = H - B - top;
+    s += `<rect data-hl="${i}" class="hl" x="${L + bw * i + 2}" y="${T - 10}" width="${bw - 4}" height="${H - B - T + 10}" rx="8" style="display:none"/>`;
+    if (h > 0) s += `<path class="bar ${d.cur ? 'cur' : ''}" d="M${cx - w / 2} ${H - B} v${-(h - 4)} a4 4 0 0 1 4 -4 h${w - 8} a4 4 0 0 1 4 4 v${h - 4} z"/>`;
+    s += `<text x="${cx}" y="${H - 8}" text-anchor="middle">${d.label}</text>`;
+    if (i === peak || i === data.length - 2) s += `<text class="v" x="${cx}" y="${top - 6}" text-anchor="middle">${nf(d.value)}</text>`;
+    s += `<rect class="hit" data-k="${i}" data-tip="${esc(d.tip)}" x="${L + bw * i}" y="0" width="${bw}" height="${H - B}"/>`;
+  });
+  box.innerHTML = s + '</svg>'; bindTips(box, box.querySelector('svg'));
+}
+
+$('#demoBtn').onclick = () => { demo = !demo; load(); };
+$('#runBtn').onclick = async () => { const b = $('#runBtn'); b.disabled = true; try { await api('/api/report', { action: 'analyze' }); toast('분석을 실행했어요 · 업무 흐름에서 성과 분석 팀이 움직여요'); } catch (e) { toast(e.message); } b.disabled = false; load(); };
+$('#ideas').onclick = async (e) => {
+  const b = e.target.closest('[data-i]'); if (!b || demo) return; const t = D.ideas[+b.dataset.i];
+  b.disabled = true; try { await api('/api/report', { action: 'to_topic', title: t.title, why: t.why }); toast('주제를 보냈어요 · 승인 대기열 화면의 "최근 주제"에서 다시 실행할 수 있어요'); b.textContent = '보냄'; } catch (x) { toast(x.message); b.disabled = false; }
+};
+$('#rows').onclick = async (e) => {
+  const b = e.target.closest('[data-save]'); if (!b) return; const tr = b.closest('tr');
+  const v = {}; tr.querySelectorAll('[data-f]').forEach((i) => { v[i.dataset.f] = i.value; });
+  b.disabled = true; try { await api('/api/report', { action: 'metrics_save', id: tr.dataset.id, channel: tr.dataset.ch, ...v }); toast('저장했어요'); load(); } catch (x) { toast(x.message); b.disabled = false; }
+};
+$('#rows').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('[data-f]')) { e.preventDefault(); e.target.closest('tr').querySelector('[data-save]').click(); } });
+$('#loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const r = await fetch('/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: $('#pw').value }) });
+  if (r.ok) { $('#pw').value = ''; load(); } else $('#loginErr').textContent = '비밀번호가 맞지 않아요.';
+});
+load();
+</script>
+</body>
+</html>

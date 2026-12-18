@@ -1,0 +1,3 @@
+-- 5단계 성과 분석 (Supabase "test" 프로젝트에 적용됨, 마이그레이션 flowboard_performance_team)
+-- fb_metrics: 발행 글(fb_schedule) 1개당 최신 성과 1행 (조회·좋아요·댓글·저장·공유·클릭·문의·매출)
+-- fb_report(token, op, payload): report_data(최근 90일 발행 글+성과, 발송 캠페인, 구독 현황), metrics_upsert
